@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bcar | מוצאים רכב ומתחברים לסוכן</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css?v=3" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">B</span>
+          <div>
+            <p class="brand-name">Bcar</p>
+            <p class="brand-subtitle">התאמת רכב חכמה לקונה פרטי</p>
+          </div>
+        </div>
+        <button id="start-header-btn" class="ghost-btn" type="button">התחל עכשיו</button>
+      </header>
+
+      <main>
+        <section id="landing-screen" class="screen active">
+          <div class="hero-grid">
+            <div class="hero-main card">
+              
+              <h1>אנחנו עוזרים ללקוח להבין איזה רכב מתאים לו ומחברים אותו ישירות לסוכן שמחזיק אותו במלאי.</h1>
+              <p class="hero-text">
+                במקום לקפוץ בין מודעות, אתרים וסוכנים, הלקוח עונה על שאלות כמו בשיחה
+                עם סוכן טוב: תקציב, שימוש, גודל, אחזקה חודשית ואופי הרכב. אחר כך הוא
+                מקבל רכבים רלוונטיים עם איש קשר מתאים. זה MVP שמדגים את החוויה עם
+                דאטה מדומה, ובהמשך יוכל להתחבר למלאי אמיתי של סוכנויות.
+              </p>
+              <div class="hero-actions">
+                <button id="landing-start-btn" class="primary-btn" type="button">מתחילים התאמה</button>
+                <span class="inline-note">חיבור מהיר ללקוח, רכב וסוכן במקום אחד</span>
+              </div>
+              <div class="hero-badges">
+                <span>שאלון קצר</span>
+                <span>התאמה לפי תקציב אמיתי</span>
+                <span>חיבור ישיר לסוכן</span>
+              </div>
+            </div>
+
+            <div class="hero-side">
+              <article class="dark-card">
+                <p class="eyebrow inverse">איך זה עובד</p>
+                <ol>
+                  <li>הלקוח נרשם ונכנס למערכת.</li>
+                  <li>בכל שלב הוא עונה על שאלה אחת בלבד.</li>
+                  <li>המנוע בודק תקציב קנייה וגם עלות אחזקה חודשית.</li>
+                  <li>מוצגים 3 עד 5 רכבים עם פרטי הסוכן שלהם.</li>
+                </ol>
+              </article>
+
+              <article class="card small-card">
+                <p class="eyebrow">למה זה חזק לסוכנויות</p>
+                <ul class="check-list">
+                  <li>לידים יותר ממוקדים</li>
+                  <li>שיחה עם לקוח שכבר עבר סינון</li>
+                  <li>קל להרחיב לחיבורי API בהמשך</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="role-screen" class="screen">
+          <div class="role-grid">
+            <article class="card role-card">
+              <p class="eyebrow">בחירת מסלול</p>
+              <h2>איך תרצה להיכנס למערכת?</h2>
+              <div class="role-options">
+                <button id="choose-buyer-btn" class="role-option" type="button">
+                  <strong>קונה</strong>
+                  <span>עובר שאלון התאמה ומקבל רכבים וסוכנים מתאימים</span>
+                </button>
+                <button id="choose-agent-btn" class="role-option" type="button">
+                  <strong>סוכן</strong>
+                  <span>נכנס לדשבורד, מעלה רכבים, מקבל לידים והודעות</span>
+                </button>
+              </div>
+              <button id="back-role-btn" class="ghost-btn" type="button">חזרה</button>
+            </article>
+          </div>
+        </section>
+
+        <section id="auth-screen" class="screen">
+          <div class="auth-wrap">
+            <article class="card auth-card">
+              <p class="eyebrow">הרשמה לפני התאמה</p>
+              <h2>כדי להתחיל נבקש כניסה עם Google</h2>
+              <p class="section-text">
+                ב-MVP הזה הכניסה היא הדמיה של Google Sign-In כדי להמחיש את ה-flow.
+                במערכת אמיתית נחבר זאת ל-Google OAuth.
+              </p>
+
+              <div id="user-chip" class="user-chip hidden"></div>
+
+              <button id="google-login-btn" class="google-btn" type="button">
+                <span class="google-mark">G</span>
+                המשך עם Google
+              </button>
+
+              <button id="auth-continue-btn" class="primary-btn hidden" type="button">להמשך לשאלון</button>
+              <button id="back-to-landing-btn" class="ghost-btn" type="button">חזרה לדף הבית</button>
+            </article>
+          </div>
+        </section>
+
+        <section id="agent-auth-screen" class="screen">
+          <div class="agent-auth-layout">
+            <article class="card auth-card">
+              <p class="eyebrow">כניסת סוכן</p>
+              <h2>הרשמה או כניסה קיימת לסוכן</h2>
+              <p class="section-text">
+                אם אתם סוכן חדש, נפתח עבורכם מסך הרשמה ייעודי שבו תבחרו את המסלול
+                המתאים ותמלאו את פרטי הסוכנות ואיש הקשר.
+              </p>
+              <div class="auth-actions">
+                <button id="agent-register-btn" class="primary-btn" type="button">הרשמת סוכן</button>
+                <button id="agent-login-btn" class="ghost-btn" type="button">כניסה קיימת</button>
+              </div>
+              <button id="back-agent-auth-btn" class="ghost-btn" type="button">חזרה</button>
+            </article>
+
+            <article class="card plans-card">
+              <p class="eyebrow">איך זה עובד</p>
+              <div class="list-stack">
+                <div class="list-item">
+                  <strong>1. בוחרים מסלול</strong>
+                  <p>במסך ההרשמה בוחרים את רמת החשיפה והיקף המלאי שמתאימים לסוכנות.</p>
+                </div>
+                <div class="list-item">
+                  <strong>2. מזינים פרטי סוכנות</strong>
+                  <p>שם סוכנות, איש קשר, אזור פעילות ופרטי יצירת קשר להצגה במערכת.</p>
+                </div>
+                <div class="list-item">
+                  <strong>3. מתחילים לעבוד</strong>
+                  <p>מיד אחרי ההרשמה נפתח דשבורד הסוכן להעלאת רכבים, צפייה בלידים וניהול פניות.</p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="agent-register-screen" class="screen">
+          <div class="agent-register-layout">
+            <article class="card plans-card">
+              <p class="eyebrow">בחרו מסלול</p>
+              <h2>התאימו את התוכנית לסוכנות שלכם</h2>
+              <p class="section-text">
+                אפשר להתחיל בקטן ולשדרג בהמשך. המסלול ישפיע על כמות הרכבים שתוכלו להעלות
+                ועל קדימות החשיפה של המלאי שלכם בתוצאות.
+              </p>
+              <div class="plans-grid" id="plans-grid">
+                <button class="plan-card selected" data-plan="starter" type="button">
+                  <strong>Starter</strong>
+                  <span>299 ש"ח לחודש</span>
+                  <small>עד 15 רכבים | קדימות בסיסית</small>
+                </button>
+                <button class="plan-card" data-plan="growth" type="button">
+                  <strong>Growth</strong>
+                  <span>599 ש"ח לחודש</span>
+                  <small>עד 40 רכבים | קדימות משופרת</small>
+                </button>
+                <button class="plan-card" data-plan="pro" type="button">
+                  <strong>Pro</strong>
+                  <span>1,190 ש"ח לחודש</span>
+                  <small>עד 100 רכבים | קדימות גבוהה</small>
+                </button>
+              </div>
+            </article>
+
+            <article class="card auth-card auth-card-wide">
+              <p class="eyebrow">פתיחת חשבון סוכן</p>
+              <h2>הרשמת סוכן חדש</h2>
+              <p class="section-text">
+                מלאו את פרטי הסוכנות, בחרו מסלול, ונפתח לכם גישה מיידית לדשבורד הניהול.
+              </p>
+              <form id="agent-register-form" class="agent-auth-form">
+                <div class="form-grid">
+                  <label class="field-block">
+                    <span>שם הסוכנות</span>
+                    <input name="dealerName" placeholder="למשל: Bcar Motors" required />
+                  </label>
+                  <label class="field-block">
+                    <span>שם איש קשר</span>
+                    <input name="contactName" placeholder="שם מלא" required />
+                  </label>
+                  <label class="field-block">
+                    <span>אימייל</span>
+                    <input name="email" type="email" placeholder="name@agency.co.il" required />
+                  </label>
+                  <label class="field-block">
+                    <span>טלפון</span>
+                    <input name="phone" placeholder="050-000-0000" required />
+                  </label>
+                  <label class="field-block">
+                    <span>עיר מרכזית</span>
+                    <input name="city" placeholder="תל אביב / חיפה / ירושלים" required />
+                  </label>
+                  <label class="field-block">
+                    <span>אזור פעילות</span>
+                    <select name="area" required>
+                      <option value="כל הארץ">כל הארץ</option>
+                      <option value="מרכז">מרכז</option>
+                      <option value="צפון">צפון</option>
+                      <option value="דרום">דרום</option>
+                      <option value="ירושלים והסביבה">ירושלים והסביבה</option>
+                    </select>
+                  </label>
+                </div>
+                <p class="form-note">המסלול הנבחר יישמר אוטומטית בחשבון החדש שלכם.</p>
+                <button class="primary-btn" type="submit">צור חשבון סוכן</button>
+              </form>
+              <button id="back-agent-register-btn" class="ghost-btn" type="button">חזרה למסך הסוכן</button>
+            </article>
+          </div>
+        </section>
+
+        <section id="agent-login-screen" class="screen">
+          <div class="auth-wrap">
+            <article class="card auth-card">
+              <p class="eyebrow">כניסת סוכן</p>
+              <h2>כניסה לחשבון קיים</h2>
+              <form id="agent-login-form" class="agent-auth-form">
+                <input name="email" type="email" placeholder="אימייל הסוכן" required />
+                <button class="primary-btn" type="submit">כניסה לדשבורד</button>
+              </form>
+              <button id="back-agent-login-btn" class="ghost-btn" type="button">חזרה למסך הסוכן</button>
+            </article>
+          </div>
+        </section>
+
+        <section id="quiz-screen" class="screen">
+          <div class="quiz-layout">
+            <article class="card question-shell">
+              <div class="question-head">
+                <div>
+                  <p class="eyebrow">שאלון התאמה</p>
+                  <h2 id="question-title"></h2>
+                </div>
+                <p id="progress-copy" class="progress-copy"></p>
+              </div>
+
+              <div class="progress-bar">
+                <div id="progress-fill" class="progress-fill"></div>
+              </div>
+
+              <form id="question-form" class="question-form">
+                <div id="question-options" class="options-stack"></div>
+                <div class="step-actions">
+                  <button id="back-btn" class="ghost-btn" type="button">חזרה</button>
+                  <button id="next-btn" class="primary-btn" type="submit">המשך</button>
+                </div>
+              </form>
+            </article>
+
+            <aside class="card tips-card">
+              <p class="eyebrow">מה קורה מאחורי הקלעים</p>
+              <h3>המנוע חושב כמו סוכן ולא כמו פילטר פשוט</h3>
+              <p class="section-text">
+                אחרי הבחירה שלך, המערכת בודקת תקציב רכישה, עלות אחזקה חודשית,
+                אופי הרכב, שימוש, הנעה ואזור, ורק אז מדרגת את ההתאמה.
+              </p>
+              <div id="answer-summary" class="answer-summary"></div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="results-screen" class="screen">
+          <article class="results-shell card">
+            <div class="results-head">
+              <div>
+                <p class="eyebrow">תוצאות התאמה</p>
+                <h2>הרכבים שמתאימים ללקוח</h2>
+              </div>
+              <div class="results-head-actions">
+                <button id="restart-btn" class="ghost-btn" type="button">שאלון חדש</button>
+              </div>
+            </div>
+            <p id="results-summary" class="results-summary"></p>
+            <div id="results-grid" class="results-grid"></div>
+          </article>
+        </section>
+
+        <section id="agent-dashboard-screen" class="screen">
+          <div class="agent-dashboard">
+            <div class="dashboard-top">
+              <article class="card dashboard-hero">
+                <p class="eyebrow">דשבורד סוכן</p>
+                <h2 id="agent-dashboard-title">דשבורד הסוכן</h2>
+                <p id="agent-plan-copy" class="section-text"></p>
+              </article>
+              <div class="stats-grid">
+                <article class="card stat-card">
+                  <strong id="stat-day">0</strong>
+                  <span>הצגות ביממה</span>
+                </article>
+                <article class="card stat-card">
+                  <strong id="stat-week">0</strong>
+                  <span>הצגות בשבוע</span>
+                </article>
+                <article class="card stat-card">
+                  <strong id="stat-month">0</strong>
+                  <span>הצגות בחודש</span>
+                </article>
+              </div>
+            </div>
+
+            <div class="dashboard-grid">
+              <article class="card dashboard-panel">
+                <div class="panel-head">
+                  <div>
+                    <p class="eyebrow">ניהול רכבים</p>
+                    <h3>הוספה והסרה של רכבים</h3>
+                  </div>
+                </div>
+                <form id="agent-vehicle-form" class="agent-form">
+                  <input name="make" placeholder="יצרן" required />
+                  <input name="model" placeholder="דגם" required />
+                  <input name="year" type="number" placeholder="שנה" required />
+                  <input name="price" type="number" placeholder="מחיר" required />
+                  <select name="region" required>
+                    <option value="">אזור</option>
+                    <option value="center">מרכז</option>
+                    <option value="north">צפון</option>
+                    <option value="south">דרום</option>
+                    <option value="jerusalem">ירושלים והסביבה</option>
+                  </select>
+                  <select name="powertrain" required>
+                    <option value="">מנוע</option>
+                    <option value="petrol">בנזין</option>
+                    <option value="hybrid">היברידי</option>
+                    <option value="electric">חשמלי</option>
+                    <option value="diesel">דיזל</option>
+                  </select>
+                  <select name="size" required>
+                    <option value="">גודל בסיס</option>
+                    <option value="small">קטן</option>
+                    <option value="compact">קומפקטי</option>
+                    <option value="family">משפחתי</option>
+                    <option value="suv">SUV</option>
+                  </select>
+                  <select name="transmission" required>
+                    <option value="">גיר</option>
+                    <option value="automatic">אוטומט</option>
+                    <option value="manual">ידני</option>
+                  </select>
+                  <label class="agent-form-block agent-form-block-wide">
+                    <span>תיאור הרכב</span>
+                    <textarea
+                      id="agent-vehicle-description"
+                      name="description"
+                      maxlength="400"
+                      placeholder="תיאור חופשי של הרכב, מצב, יתרונות, אבזור או כל פרט שחשוב לקונה לדעת"
+                    ></textarea>
+                    <small id="agent-description-counter" class="field-help">0 / 400</small>
+                  </label>
+                  <label class="agent-form-block agent-form-block-wide">
+                    <span>תמונות רכב</span>
+                    <input id="agent-vehicle-images" name="images" type="file" accept="image/*" multiple />
+                    <small class="field-help">אפשר לבחור עד 4 תמונות. מומלץ קבצים קלים יחסית כדי שהשמירה תהיה מהירה.</small>
+                  </label>
+                  <div id="agent-image-preview" class="image-preview-grid agent-form-block-wide"></div>
+                  <button class="primary-btn" type="submit">הוסף רכב</button>
+                </form>
+                <div id="agent-vehicles-list" class="list-stack"></div>
+              </article>
+
+              <article class="card dashboard-panel">
+                <div class="panel-head">
+                  <div>
+                    <p class="eyebrow">לידים לקנייה</p>
+                    <h3>פניות חדשות</h3>
+                  </div>
+                </div>
+                <div id="agent-leads-list" class="list-stack"></div>
+              </article>
+
+              <article class="card dashboard-panel">
+                <div class="panel-head">
+                  <div>
+                    <p class="eyebrow">תיבת הודעות</p>
+                    <h3>הודעות מלקוחות</h3>
+                  </div>
+                </div>
+                <div id="agent-messages-list" class="list-stack"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <template id="vehicle-card-template">
+      <article class="vehicle-card">
+        <div class="vehicle-media hidden">
+          <img class="vehicle-image" alt="" loading="lazy" />
+        </div>
+        <div class="vehicle-top">
+          <div>
+            <p class="match-chip"></p>
+            <h3 class="vehicle-name"></h3>
+          </div>
+          <p class="vehicle-price"></p>
+        </div>
+        <p class="vehicle-meta"></p>
+        <p class="vehicle-copy"></p>
+        <div class="tags-row"></div>
+        <div class="dealer-box">
+          <p class="dealer-label">הסוכן המתאים</p>
+          <p class="dealer-name"></p>
+          <p class="dealer-meta"></p>
+        </div>
+        <div class="actions-row">
+          <a class="action-btn phone-btn" target="_blank" rel="noreferrer">התקשר</a>
+          <a class="action-btn whatsapp-btn" target="_blank" rel="noreferrer">WhatsApp</a>
+          <button class="action-btn message-btn" type="button">שלח הודעה</button>
+        </div>
+      </article>
+    </template>
+
+    <script src="./app.js?v=4"></script>
+  </body>
+</html>
