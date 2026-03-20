@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bcar | מוצאים רכב ומתחברים לסוכן</title>
+    <title>Bcar | מוצאים רכב ומתחברים למוכר</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=5" />
+    <link rel="stylesheet" href="./styles.css?v=7" />
   </head>
   <body>
     <div class="page-shell">
@@ -33,7 +33,7 @@
           <div class="hero-grid">
             <div class="hero-main card">
               <p class="eyebrow">Car Matchmaking</p>
-              <h1>אנחנו עוזרים ללקוח להבין איזה רכב מתאים לו ומחברים אותו ישירות לסוכן שמחזיק אותו במלאי.</h1>
+              <h1>אנחנו עוזרים ללקוח להבין איזה רכב מתאים לו ומחברים אותו ישירות למוכר שמחזיק אותו במלאי.</h1>
               <p class="hero-text">
                 במקום לקפוץ בין מודעות, אתרים וסוכנים, הלקוח עונה על שאלות כמו בשיחה
                 עם סוכן טוב: תקציב, שימוש, גודל, אחזקה חודשית ואופי הרכב. אחר כך הוא
@@ -42,17 +42,17 @@
               </p>
               <div class="hero-actions">
                 <button id="landing-start-btn" class="primary-btn" type="button">מתחילים התאמה</button>
-                <span class="inline-note">חיבור מהיר ללקוח, רכב וסוכן במקום אחד</span>
+                <span class="inline-note">חיבור מהיר ללקוח, רכב ומוכר במקום אחד</span>
               </div>
               <div class="hero-badges">
                 <span>שאלון קצר</span>
                 <span>התאמה לפי תקציב אמיתי</span>
-                <span>חיבור ישיר לסוכן</span>
+                <span>חיבור ישיר למוכר</span>
               </div>
               <div class="hero-kpis">
                 <article class="kpi-card">
                   <strong>2 מסלולים</strong>
-                  <span>קונה או סוכן עם זרימה נפרדת</span>
+                  <span>קונה או מוכר עם זרימה נפרדת</span>
                 </article>
                 <article class="kpi-card">
                   <strong>85+ רכבים</strong>
@@ -72,7 +72,7 @@
                   <li class="journey-step">הלקוח נרשם ונכנס למערכת.</li>
                   <li class="journey-step">בכל שלב הוא עונה על שאלה אחת בלבד.</li>
                   <li class="journey-step">המנוע בודק תקציב קנייה וגם עלות אחזקה חודשית.</li>
-                  <li class="journey-step">מוצגים 3 עד 5 רכבים עם פרטי הסוכן שלהם.</li>
+                  <li class="journey-step">מוצגים 3 עד 5 רכבים עם פרטי המוכר שלהם.</li>
                 </ol>
               </article>
 
@@ -83,7 +83,7 @@
                   <li>שיחה עם לקוח שכבר עבר סינון</li>
                   <li>קל להרחיב לחיבורי API בהמשך</li>
                 </ul>
-                <div class="mini-note">ממשק אחד שמשרת גם קונים וגם סוכנים בלי להעמיס על המשתמש.</div>
+                <div class="mini-note">ממשק אחד שמשרת גם קונים וגם מוכרים בלי להעמיס על המשתמש.</div>
               </article>
             </div>
           </div>
@@ -95,24 +95,125 @@
               <p class="eyebrow">בחירת מסלול</p>
               <h2>איך תרצה להיכנס למערכת?</h2>
               <p class="section-text">
-                כל צד במערכת מקבל חוויה שונה: הקונה עובר תהליך ייעוץ והתאמה, והסוכן מקבל
-                דשבורד ניהול רכבים, לידים והודעות.
+                כל צד במערכת מקבל חוויה שונה: הקונה עובר תהליך ייעוץ והתאמה, והמוכר בוחר
+                את סוג החשבון שמתאים לו כדי להתחיל לפרסם רכבים.
               </p>
               <div class="role-options">
                 <button id="choose-buyer-btn" class="role-option" type="button">
                   <strong>קונה</strong>
-                  <span>עובר שאלון התאמה ומקבל רכבים וסוכנים מתאימים</span>
+                  <span>עובר שאלון התאמה ומקבל רכבים ומוכרים מתאימים</span>
                 </button>
-                <button id="choose-agent-btn" class="role-option" type="button">
-                  <strong>סוכן</strong>
-                  <span>נכנס לדשבורד, מעלה רכבים, מקבל לידים והודעות</span>
+                <button id="choose-seller-btn" class="role-option" type="button">
+                  <strong>מוכר</strong>
+                  <span>בוחר סוג מוכר וממשיך למסלול המתאים: פרטי, סוכן רכב או יבואן/ליסינג</span>
                 </button>
               </div>
               <div class="role-footer">
                 <span class="summary-pill">מסלול קונה: ייעוץ חכם</span>
-                <span class="summary-pill">מסלול סוכן: ניהול מלאי וקדימות</span>
+                <span class="summary-pill">מסלול מוכר: פרסום רכב וחיבור לקונים מתאימים</span>
               </div>
               <button id="back-role-btn" class="ghost-btn" type="button">חזרה</button>
+            </article>
+          </div>
+        </section>
+
+        <section id="seller-type-screen" class="screen">
+          <div class="role-grid">
+            <article class="card role-card">
+              <p class="eyebrow">בחירת סוג מוכר</p>
+              <h2>איזה סוג מוכר אתה?</h2>
+              <p class="section-text">
+                בחרו את המסלול שמתאים לכם כדי שנציג את תהליך ההצטרפות הנכון עבורכם.
+              </p>
+              <div class="role-options seller-role-options">
+                <button id="choose-private-seller-btn" class="role-option" type="button">
+                  <strong>אדם פרטי</strong>
+                  <span>כניסה לאתר והעלאת רכב באופן עצמאי עם אותם פרמטרים קיימים</span>
+                </button>
+                <button id="choose-agent-seller-btn" class="role-option" type="button">
+                  <strong>סוכן רכב</strong>
+                  <span>מעבר למסלולים, הרשמה וניהול מלאי כמו במערכת הקיימת</span>
+                </button>
+                <button id="choose-enterprise-seller-btn" class="role-option" type="button">
+                  <strong>יבואן / חברת ליסינג</strong>
+                  <span>מסלול חיבור מלאי בלייב עם השארת פרטים לשיחה חוזרת מנציג</span>
+                </button>
+              </div>
+              <div class="role-footer">
+                <span class="summary-pill">אין הרשמה דיגיטלית למסלול יבואן/ליסינג</span>
+              </div>
+              <button id="back-seller-type-btn" class="ghost-btn" type="button">חזרה</button>
+            </article>
+          </div>
+        </section>
+
+        <section id="private-seller-auth-screen" class="screen">
+          <div class="auth-wrap">
+            <article class="card auth-card auth-card-wide">
+              <p class="eyebrow">כניסת מוכר פרטי</p>
+              <h2>נכנסים לאתר ומתחילים לפרסם רכב</h2>
+              <p class="section-text">
+                אחרי הכניסה נפתח עבורך דשבורד העלאת רכבים עם אותם פרמטרים שכבר קיימים במערכת.
+              </p>
+              <form id="private-seller-form" class="agent-auth-form">
+                <div class="form-grid">
+                  <label class="field-block">
+                    <span>שם מלא</span>
+                    <input name="contactName" placeholder="שם מלא" required />
+                  </label>
+                  <label class="field-block">
+                    <span>אימייל</span>
+                    <input name="email" type="email" placeholder="name@example.com" required />
+                  </label>
+                  <label class="field-block">
+                    <span>טלפון</span>
+                    <input name="phone" placeholder="050-000-0000" required />
+                  </label>
+                  <label class="field-block">
+                    <span>עיר</span>
+                    <input name="city" placeholder="תל אביב / חיפה / ירושלים" required />
+                  </label>
+                </div>
+                <button class="primary-btn" type="submit">כניסה והתחלת פרסום</button>
+              </form>
+              <button id="back-private-seller-btn" class="ghost-btn" type="button">חזרה</button>
+            </article>
+          </div>
+        </section>
+
+        <section id="identity-verification-screen" class="screen">
+          <div class="auth-wrap">
+            <article class="card auth-card auth-card-wide verification-card">
+              <p class="eyebrow">אימות זהות</p>
+              <h2 id="verification-title">לפני שממשיכים צריך לאמת את הזהות</h2>
+              <p id="verification-copy" class="section-text">
+                בחרו אם לקבל את הקוד בהודעת SMS או במייל, הזינו את הקוד ורק אז תמשיכו.
+              </p>
+
+              <div class="verification-methods">
+                <button id="verify-via-sms-btn" class="role-option verification-method" type="button">
+                  <strong>אימות בהודעה</strong>
+                  <span>קבלת קוד חד־פעמי ב-SMS למספר הטלפון שהוזן</span>
+                </button>
+                <button id="verify-via-email-btn" class="role-option verification-method" type="button">
+                  <strong>אימות במייל</strong>
+                  <span>קבלת קוד חד־פעמי לאימייל שהוזן</span>
+                </button>
+              </div>
+
+              <div id="verification-target" class="mini-note hidden"></div>
+
+              <div class="verification-form">
+                <button id="send-verification-code-btn" class="primary-btn" type="button">שלח קוד אימות</button>
+                <label class="field-block">
+                  <span>קוד אימות</span>
+                  <input id="verification-code-input" inputmode="numeric" maxlength="6" placeholder="הזינו קוד בן 6 ספרות" />
+                </label>
+                <button id="confirm-verification-btn" class="primary-btn" type="button">אימות והמשך</button>
+              </div>
+
+              <p id="verification-status" class="verification-status"></p>
+              <button id="back-verification-btn" class="ghost-btn" type="button">חזרה</button>
             </article>
           </div>
         </section>
@@ -143,7 +244,7 @@
         <section id="agent-auth-screen" class="screen">
           <div class="agent-auth-layout">
             <article class="card auth-card">
-              <p class="eyebrow">כניסת סוכן</p>
+              <p class="eyebrow">כניסת סוכן רכב</p>
               <h2>הרשמה או כניסה קיימת לסוכן</h2>
               <p class="section-text">
                 אם אתם סוכן חדש, נפתח עבורכם מסך הרשמה ייעודי שבו תבחרו את המסלול
@@ -172,6 +273,76 @@
                   <p>מיד אחרי ההרשמה נפתח דשבורד הסוכן להעלאת רכבים, צפייה בלידים וניהול פניות.</p>
                 </div>
               </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="enterprise-info-screen" class="screen">
+          <div class="enterprise-layout">
+            <article class="card plans-card">
+              <p class="eyebrow">יבואן / חברת ליסינג</p>
+              <h2>חיבור מלאי רכבים בלייב למערכת ההתאמה של Bcar</h2>
+              <p class="section-text">
+                המטרה שלנו היא לחבר בזמן אמת בין מלאי הרכבים שלכם לבין קונים שמתאימים בדיוק
+                לרכבים שאתם מחזיקים. כך מתקבלות פניות איכותיות יותר ותהליך מכירה מהיר ויעיל יותר.
+              </p>
+              <div class="list-stack">
+                <div class="list-item">
+                  <strong>חיבור מלאי בזמן אמת</strong>
+                  <p>סנכרון רציף של הרכבים הזמינים אצלכם, בלי העלאות ידניות.</p>
+                </div>
+                <div class="list-item">
+                  <strong>התאמת קונים מדויקת</strong>
+                  <p>המערכת שלנו מזהה את הקונה המתאים ומנתבת פניות רלוונטיות בלבד.</p>
+                </div>
+                <div class="list-item">
+                  <strong>ליווי אישי בהטמעה</strong>
+                  <p>צוות Bcar מלווה את תהליך האינטגרציה מול מערכות המלאי שלכם.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="card auth-card auth-card-wide">
+              <p class="eyebrow">השארת פרטים</p>
+              <h2>נציג מטעמנו יחזור אליכם להמשך התקשרות</h2>
+              <p class="section-text">
+                במסלול זה אין הרשמה דיגיטלית. השאירו פרטים ונחזור אליכם לתיאום שיחת המשך.
+              </p>
+              <form id="enterprise-lead-form" class="agent-auth-form">
+                <div class="form-grid">
+                  <label class="field-block">
+                    <span>שם החברה</span>
+                    <input name="companyName" placeholder="שם החברה" required />
+                  </label>
+                  <label class="field-block">
+                    <span>שם איש קשר</span>
+                    <input name="contactName" placeholder="שם מלא" required />
+                  </label>
+                  <label class="field-block">
+                    <span>טלפון</span>
+                    <input name="phone" placeholder="050-000-0000" required />
+                  </label>
+                  <label class="field-block">
+                    <span>אימייל</span>
+                    <input name="email" type="email" placeholder="name@company.co.il" required />
+                  </label>
+                  <label class="field-block agent-form-block-wide">
+                    <span>היקף מלאי משוער</span>
+                    <select name="stockSize" required>
+                      <option value="">בחרו היקף מלאי</option>
+                      <option value="עד 100 רכבים">עד 100 רכבים</option>
+                      <option value="100-500 רכבים">100-500 רכבים</option>
+                      <option value="500+ רכבים">500+ רכבים</option>
+                    </select>
+                  </label>
+                  <label class="field-block agent-form-block-wide">
+                    <span>הערות נוספות</span>
+                    <textarea name="message" rows="4" placeholder="כל מידע שיעזור לנו להתכונן לשיחה"></textarea>
+                  </label>
+                </div>
+                <button class="primary-btn" type="submit">השאירו פרטים</button>
+              </form>
+              <button id="back-enterprise-info-btn" class="ghost-btn" type="button">חזרה</button>
             </article>
           </div>
         </section>
@@ -442,7 +613,7 @@
         <p class="vehicle-copy"></p>
         <div class="tags-row"></div>
         <div class="dealer-box">
-          <p class="dealer-label">הסוכן המתאים</p>
+          <p class="dealer-label">המוכר המתאים</p>
           <p class="dealer-name"></p>
           <p class="dealer-meta"></p>
         </div>
@@ -454,6 +625,6 @@
       </article>
     </template>
 
-    <script src="./app.js?v=5"></script>
+    <script src="./app.js?v=7"></script>
   </body>
 </html>

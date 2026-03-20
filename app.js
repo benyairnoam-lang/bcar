@@ -1362,8 +1362,12 @@ let dealers = loadPersistedCollection(storageKeys.dealers, defaultDealers);
 const screens = {
   landing: document.querySelector("#landing-screen"),
   role: document.querySelector("#role-screen"),
+  sellerType: document.querySelector("#seller-type-screen"),
+  privateSellerAuth: document.querySelector("#private-seller-auth-screen"),
+  identityVerification: document.querySelector("#identity-verification-screen"),
   auth: document.querySelector("#auth-screen"),
   agentAuth: document.querySelector("#agent-auth-screen"),
+  enterpriseInfo: document.querySelector("#enterprise-info-screen"),
   agentRegister: document.querySelector("#agent-register-screen"),
   agentLogin: document.querySelector("#agent-login-screen"),
   quiz: document.querySelector("#quiz-screen"),
@@ -1396,6 +1400,17 @@ const statWeek = document.querySelector("#stat-week");
 const statMonth = document.querySelector("#stat-month");
 const agentRegisterForm = document.querySelector("#agent-register-form");
 const agentLoginForm = document.querySelector("#agent-login-form");
+const privateSellerForm = document.querySelector("#private-seller-form");
+const enterpriseLeadForm = document.querySelector("#enterprise-lead-form");
+const verificationTitle = document.querySelector("#verification-title");
+const verificationCopy = document.querySelector("#verification-copy");
+const verificationTarget = document.querySelector("#verification-target");
+const verificationStatus = document.querySelector("#verification-status");
+const verificationCodeInput = document.querySelector("#verification-code-input");
+const verifyViaSmsBtn = document.querySelector("#verify-via-sms-btn");
+const verifyViaEmailBtn = document.querySelector("#verify-via-email-btn");
+const sendVerificationCodeBtn = document.querySelector("#send-verification-code-btn");
+const confirmVerificationBtn = document.querySelector("#confirm-verification-btn");
 const agentVehicleDescription = document.querySelector("#agent-vehicle-description");
 const agentDescriptionCounter = document.querySelector("#agent-description-counter");
 const agentVehicleImagesInput = document.querySelector("#agent-vehicle-images");
@@ -1409,9 +1424,15 @@ let selectedPlan = "starter";
 let agentSession = JSON.parse(localStorage.getItem("bcarAgentSession") || "null");
 let systemMessages = JSON.parse(localStorage.getItem("bcarSystemMessages") || "[]");
 let systemLeads = JSON.parse(localStorage.getItem("bcarSystemLeads") || "[]");
+let enterpriseLeads = JSON.parse(localStorage.getItem("bcarEnterpriseLeads") || "[]");
 let agentAccounts = JSON.parse(localStorage.getItem("bcarAgentAccounts") || "[]");
+let pendingVerification = null;
+let currentVerificationMethod = "";
+let currentVerificationCode = "";
+let verificationExpiresAt = 0;
 
 const planCatalog = {
+  privateSeller: { name: "מוכר פרטי", price: 0, vehicleLimit: 5, priorityBoost: 0 },
   starter: { name: "Starter", price: 299, vehicleLimit: 15, priorityBoost: 0 },
   growth: { name: "Growth", price: 599, vehicleLimit: 40, priorityBoost: 6 },
   pro: { name: "Pro", price: 1190, vehicleLimit: 100, priorityBoost: 12 },
@@ -1419,6 +1440,7 @@ const planCatalog = {
 
 const MAX_AGENT_IMAGES = 4;
 const MAX_AGENT_IMAGE_SIZE_BYTES = 1.5 * 1024 * 1024;
+const VERIFICATION_CODE_TTL_MS = 5 * 60 * 1000;
 
 function loadPersistedCollection(storageKey, fallbackCollection) {
   const storedValue = localStorage.getItem(storageKey);
@@ -1513,13 +1535,20 @@ document.querySelector("#choose-buyer-btn").addEventListener("click", () => {
   selectedRole = "buyer";
   goToAuth();
 });
-document.querySelector("#choose-agent-btn").addEventListener("click", () => {
-  selectedRole = "agent";
-  goToAgentAuth();
+document.querySelector("#choose-seller-btn").addEventListener("click", () => {
+  selectedRole = "seller";
+  goToSellerType();
 });
+document.querySelector("#choose-private-seller-btn").addEventListener("click", goToPrivateSellerAuth);
+document.querySelector("#choose-agent-seller-btn").addEventListener("click", goToAgentAuth);
+document.querySelector("#choose-enterprise-seller-btn").addEventListener("click", () => showScreen("enterpriseInfo"));
 document.querySelector("#back-role-btn").addEventListener("click", () => showScreen("landing"));
+document.querySelector("#back-seller-type-btn").addEventListener("click", () => showScreen("role"));
+document.querySelector("#back-private-seller-btn").addEventListener("click", () => showScreen("sellerType"));
 document.querySelector("#back-to-landing-btn").addEventListener("click", () => showScreen("landing"));
-document.querySelector("#back-agent-auth-btn").addEventListener("click", () => showScreen("role"));
+document.querySelector("#back-agent-auth-btn").addEventListener("click", () => showScreen("sellerType"));
+document.querySelector("#back-enterprise-info-btn").addEventListener("click", () => showScreen("sellerType"));
+document.querySelector("#back-verification-btn").addEventListener("click", backFromVerification);
 document.querySelector("#back-agent-register-btn").addEventListener("click", () => showScreen("agentAuth"));
 document.querySelector("#back-agent-login-btn").addEventListener("click", () => showScreen("agentAuth"));
 document.querySelector("#google-login-btn").addEventListener("click", signInWithGoogleDemo);
@@ -1536,12 +1565,24 @@ plansGrid.addEventListener("click", handlePlanSelection);
 agentVehicleForm.addEventListener("submit", handleAgentVehicleSubmit);
 agentRegisterForm.addEventListener("submit", handleAgentRegisterSubmit);
 agentLoginForm.addEventListener("submit", handleAgentLoginSubmit);
+privateSellerForm?.addEventListener("submit", handlePrivateSellerSubmit);
+enterpriseLeadForm?.addEventListener("submit", handleEnterpriseLeadSubmit);
+verifyViaSmsBtn?.addEventListener("click", () => selectVerificationMethod("sms"));
+verifyViaEmailBtn?.addEventListener("click", () => selectVerificationMethod("email"));
+sendVerificationCodeBtn?.addEventListener("click", sendVerificationCode);
+confirmVerificationBtn?.addEventListener("click", confirmVerificationCode);
+verificationCodeInput?.addEventListener("input", () => {
+  verificationCodeInput.value = verificationCodeInput.value.replace(/\D/g, "").slice(0, 6);
+});
 agentVehicleDescription?.addEventListener("input", syncAgentDescriptionCounter);
 agentVehicleImagesInput?.addEventListener("change", handleAgentImagesPreview);
 
 syncDealersFromAccounts();
 clearLegacyAgentState();
-if (agentSession && !agentAccounts.some((account) => account.dealerId === agentSession.dealerId)) {
+if (
+  agentSession &&
+  !agentAccounts.some((account) => account.dealerId === agentSession.dealerId && account.email === agentSession.email)
+) {
   agentSession = null;
   localStorage.removeItem("bcarAgentSession");
 }
@@ -1559,6 +1600,14 @@ function showScreen(screenName) {
 
 function goToRoleChoice() {
   showScreen("role");
+}
+
+function goToSellerType() {
+  showScreen("sellerType");
+}
+
+function goToPrivateSellerAuth() {
+  showScreen("privateSellerAuth");
 }
 
 function goToAuth() {
@@ -2055,7 +2104,7 @@ function sendSystemMessage(vehicle, dealer) {
     renderAgentDashboard();
   }
 
-  window.alert("ההודעה נשלחה לסוכן בתוך המערכת.");
+  window.alert("ההודעה נשלחה למוכר בתוך המערכת.");
 }
 
 function renderAgentDashboard() {
@@ -2063,29 +2112,290 @@ function renderAgentDashboard() {
     return;
   }
 
-  const plan = planCatalog[agentSession.plan];
+  const accountType = normalizeAccountType(agentSession);
+  const isPrivateSeller = accountType === "privateSeller";
+  const plan = planCatalog[agentSession.plan] || planCatalog.starter;
   const dealerVehicles = vehicles.filter((vehicle) => vehicle.dealerId === agentSession.dealerId);
   const dealerLeads = systemLeads.filter((lead) => lead.dealerId === agentSession.dealerId);
   const dealerMessages = systemMessages.filter((message) => message.dealerId === agentSession.dealerId);
 
-  agentDashboardTitle.textContent = `דשבורד | ${agentSession.dealerName}`;
-  agentPlanCopy.textContent = `מסלול פעיל: ${plan.name} | ${plan.price} ש"ח לחודש | עד ${plan.vehicleLimit} רכבים | קדימות +${plan.priorityBoost}`;
-  statDay.textContent = Math.max(3, Math.round(dealerVehicles.length * (1.5 + plan.priorityBoost / 10)));
-  statWeek.textContent = Math.max(18, Math.round(dealerVehicles.length * (5 + plan.priorityBoost / 5)));
-  statMonth.textContent = Math.max(72, Math.round(dealerVehicles.length * (12 + plan.priorityBoost / 3)));
+  if (isPrivateSeller) {
+    agentDashboardTitle.textContent = `דשבורד מוכר פרטי | ${agentSession.contactName}`;
+    agentPlanCopy.textContent = `חשבון פרטי פעיל | עד ${plan.vehicleLimit} רכבים פעילים | העלאה עצמאית וניהול מהיר מהממשק`;
+    statDay.textContent = Math.max(1, dealerVehicles.length);
+    statWeek.textContent = Math.max(4, dealerVehicles.length * 2);
+    statMonth.textContent = Math.max(12, dealerVehicles.length * 4);
+  } else {
+    agentDashboardTitle.textContent = `דשבורד | ${agentSession.dealerName}`;
+    agentPlanCopy.textContent = `מסלול פעיל: ${plan.name} | ${plan.price} ש"ח לחודש | עד ${plan.vehicleLimit} רכבים | קדימות +${plan.priorityBoost}`;
+    statDay.textContent = Math.max(3, Math.round(dealerVehicles.length * (1.5 + plan.priorityBoost / 10)));
+    statWeek.textContent = Math.max(18, Math.round(dealerVehicles.length * (5 + plan.priorityBoost / 5)));
+    statMonth.textContent = Math.max(72, Math.round(dealerVehicles.length * (12 + plan.priorityBoost / 3)));
+  }
 
-  renderAgentVehicles(dealerVehicles, plan);
+  renderAgentVehicles(dealerVehicles, plan, isPrivateSeller);
   renderAgentLeads(dealerLeads);
   renderAgentMessages(dealerMessages);
+}
+
+function backFromVerification() {
+  if (!pendingVerification) {
+    showScreen("sellerType");
+    return;
+  }
+
+  const sourceScreen = pendingVerification.sourceScreen || "sellerType";
+  pendingVerification = null;
+  currentVerificationMethod = "";
+  currentVerificationCode = "";
+  verificationExpiresAt = 0;
+  if (verificationCodeInput) {
+    verificationCodeInput.value = "";
+  }
+  verifyViaSmsBtn?.classList.remove("is-selected");
+  verifyViaEmailBtn?.classList.remove("is-selected");
+  if (verificationTarget) {
+    verificationTarget.classList.add("hidden");
+    verificationTarget.textContent = "";
+  }
+  setVerificationStatus("", "info");
+  showScreen(sourceScreen);
+}
+
+function startIdentityVerification({ sourceScreen, title, copy, email, phone, onSuccess }) {
+  pendingVerification = {
+    sourceScreen,
+    email,
+    phone,
+    onSuccess,
+  };
+
+  currentVerificationMethod = "";
+  currentVerificationCode = "";
+  verificationExpiresAt = 0;
+
+  if (verificationTitle) {
+    verificationTitle.textContent = title;
+  }
+  if (verificationCopy) {
+    verificationCopy.textContent = copy;
+  }
+  if (verificationCodeInput) {
+    verificationCodeInput.value = "";
+  }
+  if (verificationTarget) {
+    verificationTarget.classList.add("hidden");
+    verificationTarget.textContent = "";
+  }
+
+  verifyViaSmsBtn?.classList.remove("is-selected");
+  verifyViaEmailBtn?.classList.remove("is-selected");
+  setVerificationStatus("בחרו איך לקבל את הקוד, שלחו אותו והזינו כאן להמשך.", "info");
+  showScreen("identityVerification");
+}
+
+function selectVerificationMethod(method) {
+  if (!pendingVerification) {
+    return;
+  }
+
+  const targetValue = method === "sms" ? pendingVerification.phone : pendingVerification.email;
+  if (!targetValue) {
+    setVerificationStatus("לא נמצא יעד תקין לערוץ שבחרתם. חזרו ועדכנו פרטים.", "error");
+    return;
+  }
+
+  currentVerificationMethod = method;
+  verifyViaSmsBtn?.classList.toggle("is-selected", method === "sms");
+  verifyViaEmailBtn?.classList.toggle("is-selected", method === "email");
+
+  if (verificationTarget) {
+    verificationTarget.classList.remove("hidden");
+    verificationTarget.textContent = `הקוד יישלח אל: ${maskVerificationTarget(method, targetValue)}`;
+  }
+
+  const methodLabel = method === "sms" ? "הודעה" : "אימייל";
+  setVerificationStatus(`נבחר אימות דרך ${methodLabel}. לחצו על "שלח קוד אימות".`, "info");
+}
+
+function sendVerificationCode() {
+  if (!pendingVerification) {
+    return;
+  }
+
+  if (!currentVerificationMethod) {
+    setVerificationStatus("יש לבחור קודם האם לקבל קוד בהודעה או במייל.", "error");
+    return;
+  }
+
+  const targetValue = currentVerificationMethod === "sms" ? pendingVerification.phone : pendingVerification.email;
+  if (!targetValue) {
+    setVerificationStatus("לא נמצא יעד תקין לשליחת הקוד.", "error");
+    return;
+  }
+
+  currentVerificationCode = generateVerificationCode();
+  verificationExpiresAt = Date.now() + VERIFICATION_CODE_TTL_MS;
+
+  const methodLabel = currentVerificationMethod === "sms" ? "הודעת SMS" : "מייל";
+  setVerificationStatus(`נשלח קוד אימות דרך ${methodLabel}. הקוד תקף ל-5 דקות.`, "info");
+  window.alert(`קוד אימות (הדמיה): ${currentVerificationCode}`);
+  verificationCodeInput?.focus();
+}
+
+function confirmVerificationCode() {
+  if (!pendingVerification) {
+    return;
+  }
+
+  const enteredCode = String(verificationCodeInput?.value || "").trim();
+  if (!currentVerificationCode) {
+    setVerificationStatus("יש לשלוח קוד אימות לפני שמאשרים.", "error");
+    return;
+  }
+
+  if (Date.now() > verificationExpiresAt) {
+    currentVerificationCode = "";
+    setVerificationStatus("תוקף הקוד פג. יש לשלוח קוד חדש.", "error");
+    return;
+  }
+
+  if (enteredCode.length !== 6 || enteredCode !== currentVerificationCode) {
+    setVerificationStatus("קוד האימות שגוי. נסו שוב.", "error");
+    return;
+  }
+
+  setVerificationStatus("האימות בוצע בהצלחה, ממשיכים...", "success");
+  completeIdentityVerification();
+}
+
+function completeIdentityVerification() {
+  if (!pendingVerification) {
+    return;
+  }
+
+  const finalize = pendingVerification.onSuccess;
+  pendingVerification = null;
+  currentVerificationMethod = "";
+  currentVerificationCode = "";
+  verificationExpiresAt = 0;
+  if (verificationCodeInput) {
+    verificationCodeInput.value = "";
+  }
+
+  if (typeof finalize === "function") {
+    finalize();
+  }
+}
+
+function setVerificationStatus(message, type = "info") {
+  if (!verificationStatus) {
+    return;
+  }
+
+  verificationStatus.textContent = message;
+  verificationStatus.classList.toggle("is-error", type === "error");
+  verificationStatus.classList.toggle("is-success", type === "success");
+}
+
+function maskVerificationTarget(method, value) {
+  if (method === "sms") {
+    const digits = String(value).replace(/\D/g, "");
+    if (digits.length < 4) {
+      return value;
+    }
+    return `***${digits.slice(-4)}`;
+  }
+
+  const [localPart = "", domain = ""] = String(value).split("@");
+  if (!domain || localPart.length < 2) {
+    return value;
+  }
+
+  return `${localPart[0]}***${localPart.slice(-1)}@${domain}`;
+}
+
+function generateVerificationCode() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function handlePrivateSellerSubmit(event) {
+  event.preventDefault();
+  const formData = new FormData(privateSellerForm);
+  const email = String(formData.get("email")).trim().toLowerCase();
+  const existingAccount = agentAccounts.find((account) => account.email === email);
+
+  if (existingAccount && normalizeAccountType(existingAccount) !== "privateSeller") {
+    window.alert("האימייל הזה כבר משויך לחשבון סוכן רכב. אפשר להשתמש במסלול הסוכן.");
+    return;
+  }
+
+  const privateAccount = {
+    dealerId: existingAccount?.dealerId || (dealers.length ? Math.max(...dealers.map((dealer) => dealer.id)) + 1 : 1),
+    dealerName: "מוכר פרטי",
+    contactName: String(formData.get("contactName")).trim(),
+    email,
+    phone: String(formData.get("phone")).trim(),
+    city: String(formData.get("city")).trim(),
+    area: "כל הארץ",
+    plan: "privateSeller",
+    accountType: "privateSeller",
+  };
+
+  startIdentityVerification({
+    sourceScreen: "privateSellerAuth",
+    title: "אימות כניסה למוכר פרטי",
+    copy: "כדי לשמור על אבטחה ואמינות הפרסום, נבצע קודם אימות חד-פעמי בהודעה או במייל.",
+    email: privateAccount.email,
+    phone: privateAccount.phone,
+    onSuccess: () => {
+      if (existingAccount) {
+        Object.assign(existingAccount, privateAccount);
+      } else {
+        agentAccounts.push(privateAccount);
+      }
+
+      localStorage.setItem("bcarAgentAccounts", JSON.stringify(agentAccounts));
+      syncDealersFromAccounts();
+      openAgentSession(privateAccount);
+      privateSellerForm.reset();
+    },
+  });
+}
+
+function handleEnterpriseLeadSubmit(event) {
+  event.preventDefault();
+  const formData = new FormData(enterpriseLeadForm);
+
+  enterpriseLeads.unshift({
+    id: Date.now(),
+    companyName: String(formData.get("companyName")).trim(),
+    contactName: String(formData.get("contactName")).trim(),
+    phone: String(formData.get("phone")).trim(),
+    email: String(formData.get("email")).trim().toLowerCase(),
+    stockSize: String(formData.get("stockSize")).trim(),
+    message: String(formData.get("message") || "").trim(),
+    createdAt: new Date().toISOString(),
+  });
+
+  localStorage.setItem("bcarEnterpriseLeads", JSON.stringify(enterpriseLeads));
+  enterpriseLeadForm.reset();
+  window.alert("תודה, הפרטים התקבלו. נציג מטעמנו יחזור אליכם בהקדם.");
 }
 
 function handleAgentRegisterSubmit(event) {
   event.preventDefault();
   const formData = new FormData(agentRegisterForm);
   const email = String(formData.get("email")).trim().toLowerCase();
+  const existingAccount = agentAccounts.find((account) => account.email === email);
 
-  if (agentAccounts.some((account) => account.email === email)) {
-    window.alert("כבר קיים סוכן עם האימייל הזה.");
+  if (existingAccount) {
+    const existingAccountType = normalizeAccountType(existingAccount);
+    window.alert(
+      existingAccountType === "privateSeller"
+        ? "האימייל הזה כבר משויך למוכר פרטי. אפשר להיכנס דרך המסלול של אדם פרטי."
+        : "כבר קיים סוכן עם האימייל הזה."
+    );
     return;
   }
 
@@ -2099,40 +2409,61 @@ function handleAgentRegisterSubmit(event) {
     city: String(formData.get("city")).trim(),
     area: String(formData.get("area")).trim(),
     plan: selectedPlan,
+    accountType: "agent",
   };
 
-  agentAccounts.push(account);
-  localStorage.setItem("bcarAgentAccounts", JSON.stringify(agentAccounts));
-  syncDealersFromAccounts();
-  openAgentSession(account);
-  agentRegisterForm.reset();
+  startIdentityVerification({
+    sourceScreen: "agentRegister",
+    title: "אימות הרשמה לסוכן רכב",
+    copy: "לפני פתיחת החשבון נשלח קוד אימות חד-פעמי בהודעה או במייל לפי הבחירה שלכם.",
+    email: account.email,
+    phone: account.phone,
+    onSuccess: () => {
+      agentAccounts.push(account);
+      localStorage.setItem("bcarAgentAccounts", JSON.stringify(agentAccounts));
+      syncDealersFromAccounts();
+      openAgentSession(account);
+      agentRegisterForm.reset();
+    },
+  });
 }
 
 function handleAgentLoginSubmit(event) {
   event.preventDefault();
   const formData = new FormData(agentLoginForm);
   const email = String(formData.get("email")).trim().toLowerCase();
-  const account = agentAccounts.find((entry) => entry.email === email);
+  const account = agentAccounts.find((entry) => entry.email === email && normalizeAccountType(entry) === "agent");
 
   if (!account) {
     window.alert("לא נמצא סוכן עם האימייל הזה. קודם יש לבצע הרשמה.");
     return;
   }
 
-  openAgentSession(account);
-  agentLoginForm.reset();
+  startIdentityVerification({
+    sourceScreen: "agentLogin",
+    title: "אימות כניסה לסוכן רכב",
+    copy: "לפני כניסה לחשבון נשלח קוד אימות חד-פעמי בהודעה או במייל לפי בחירתכם.",
+    email: account.email,
+    phone: account.phone,
+    onSuccess: () => {
+      openAgentSession(account);
+      agentLoginForm.reset();
+    },
+  });
 }
 
 function openAgentSession(account) {
+  const accountType = normalizeAccountType(account);
   agentSession = {
     dealerId: account.dealerId,
     dealerName: account.dealerName,
     contactName: account.contactName,
     email: account.email,
     phone: account.phone,
-    city: account.city || "דשבורד סוכן",
+    city: account.city || (accountType === "privateSeller" ? "מוכר פרטי" : "דשבורד סוכן"),
     area: account.area || "כל הארץ",
-    plan: account.plan,
+    plan: account.plan || (accountType === "privateSeller" ? "privateSeller" : "starter"),
+    accountType,
   };
   localStorage.setItem("bcarAgentSession", JSON.stringify(agentSession));
   renderAgentDashboard();
@@ -2141,12 +2472,15 @@ function openAgentSession(account) {
 
 function syncDealersFromAccounts() {
   agentAccounts.forEach((account) => {
+    const accountType = normalizeAccountType(account);
+    const dealerName = accountType === "privateSeller" ? "מוכר פרטי" : account.dealerName;
+
     const dealerPayload = {
       id: account.dealerId,
-      name: `${account.contactName} | ${account.dealerName}`,
+      name: `${account.contactName} | ${dealerName}`,
       phone: account.phone,
       area: account.area || "כל הארץ",
-      city: account.city || "דשבורד סוכן",
+      city: account.city || (accountType === "privateSeller" ? "מוכר פרטי" : "דשבורד סוכן"),
     };
     const existingDealer = dealers.find((dealer) => dealer.id === account.dealerId);
 
@@ -2174,11 +2508,17 @@ function clearLegacyAgentState() {
   }
 }
 
-function renderAgentVehicles(dealerVehicles, plan) {
+function normalizeAccountType(account) {
+  return account?.accountType || "agent";
+}
+
+function renderAgentVehicles(dealerVehicles, plan, isPrivateSeller = false) {
   agentVehiclesList.innerHTML = "";
   const intro = document.createElement("div");
   intro.className = "list-item";
-  intro.innerHTML = `<strong>${dealerVehicles.length} מתוך ${plan.vehicleLimit} רכבים במסלול</strong><p>במסלולים גבוהים יותר אפשר להעלות יותר רכבים ולקבל קדימות הופעה.</p>`;
+  intro.innerHTML = isPrivateSeller
+    ? `<strong>${dealerVehicles.length} מתוך ${plan.vehicleLimit} רכבים פעילים</strong><p>אפשר להעלות ולעדכן רכבים עצמאית עם אותם פרמטרים של מסך ההעלאה הקיים.</p>`
+    : `<strong>${dealerVehicles.length} מתוך ${plan.vehicleLimit} רכבים במסלול</strong><p>במסלולים גבוהים יותר אפשר להעלות יותר רכבים ולקבל קדימות הופעה.</p>`;
   agentVehiclesList.appendChild(intro);
 
   dealerVehicles.forEach((vehicle) => {
@@ -2237,7 +2577,7 @@ async function handleAgentVehicleSubmit(event) {
     return;
   }
 
-  const plan = planCatalog[agentSession.plan];
+  const plan = planCatalog[agentSession.plan] || planCatalog.starter;
   const dealerVehicles = vehicles.filter((vehicle) => vehicle.dealerId === agentSession.dealerId);
   if (dealerVehicles.length >= plan.vehicleLimit) {
     window.alert("הגעת למגבלת הרכבים של המסלול שלך.");
@@ -2263,7 +2603,9 @@ async function handleAgentVehicleSubmit(event) {
     transmission: formData.get("transmission"),
     priority: ["comfort", "space"],
     region: formData.get("region"),
-    blurb: description || "רכב שהוזן על ידי הסוכן דרך הדשבורד.",
+    blurb: description || (normalizeAccountType(agentSession) === "privateSeller"
+      ? "רכב שהוזן על ידי מוכר פרטי דרך הדשבורד."
+      : "רכב שהוזן על ידי הסוכן דרך הדשבורד."),
     images: uploadedImages,
     dealerId: agentSession.dealerId,
   });
