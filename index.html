@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=3" />
+    <link rel="stylesheet" href="./styles.css?v=5" />
   </head>
   <body>
     <div class="page-shell">
@@ -22,14 +22,17 @@
             <p class="brand-subtitle">התאמת רכב חכמה לקונה פרטי</p>
           </div>
         </div>
-        <button id="start-header-btn" class="ghost-btn" type="button">התחל עכשיו</button>
+        <div class="topbar-actions">
+          <span class="status-pill">MVP פעיל</span>
+          <button id="start-header-btn" class="ghost-btn" type="button">התחל עכשיו</button>
+        </div>
       </header>
 
       <main>
         <section id="landing-screen" class="screen active">
           <div class="hero-grid">
             <div class="hero-main card">
-              
+              <p class="eyebrow">Car Matchmaking</p>
               <h1>אנחנו עוזרים ללקוח להבין איזה רכב מתאים לו ומחברים אותו ישירות לסוכן שמחזיק אותו במלאי.</h1>
               <p class="hero-text">
                 במקום לקפוץ בין מודעות, אתרים וסוכנים, הלקוח עונה על שאלות כמו בשיחה
@@ -46,26 +49,41 @@
                 <span>התאמה לפי תקציב אמיתי</span>
                 <span>חיבור ישיר לסוכן</span>
               </div>
+              <div class="hero-kpis">
+                <article class="kpi-card">
+                  <strong>2 מסלולים</strong>
+                  <span>קונה או סוכן עם זרימה נפרדת</span>
+                </article>
+                <article class="kpi-card">
+                  <strong>85+ רכבים</strong>
+                  <span>מלאי דמו עשיר להצגת ההתאמה</span>
+                </article>
+                <article class="kpi-card">
+                  <strong>אחזקה חודשית</strong>
+                  <span>המערכת בודקת גם את עלות החיים עם הרכב</span>
+                </article>
+              </div>
             </div>
 
             <div class="hero-side">
-              <article class="dark-card">
+              <article class="dark-card journey-card">
                 <p class="eyebrow inverse">איך זה עובד</p>
-                <ol>
-                  <li>הלקוח נרשם ונכנס למערכת.</li>
-                  <li>בכל שלב הוא עונה על שאלה אחת בלבד.</li>
-                  <li>המנוע בודק תקציב קנייה וגם עלות אחזקה חודשית.</li>
-                  <li>מוצגים 3 עד 5 רכבים עם פרטי הסוכן שלהם.</li>
+                <ol class="journey-list">
+                  <li class="journey-step">הלקוח נרשם ונכנס למערכת.</li>
+                  <li class="journey-step">בכל שלב הוא עונה על שאלה אחת בלבד.</li>
+                  <li class="journey-step">המנוע בודק תקציב קנייה וגם עלות אחזקה חודשית.</li>
+                  <li class="journey-step">מוצגים 3 עד 5 רכבים עם פרטי הסוכן שלהם.</li>
                 </ol>
               </article>
 
-              <article class="card small-card">
+              <article class="card small-card highlight-card">
                 <p class="eyebrow">למה זה חזק לסוכנויות</p>
                 <ul class="check-list">
                   <li>לידים יותר ממוקדים</li>
                   <li>שיחה עם לקוח שכבר עבר סינון</li>
                   <li>קל להרחיב לחיבורי API בהמשך</li>
                 </ul>
+                <div class="mini-note">ממשק אחד שמשרת גם קונים וגם סוכנים בלי להעמיס על המשתמש.</div>
               </article>
             </div>
           </div>
@@ -76,6 +94,10 @@
             <article class="card role-card">
               <p class="eyebrow">בחירת מסלול</p>
               <h2>איך תרצה להיכנס למערכת?</h2>
+              <p class="section-text">
+                כל צד במערכת מקבל חוויה שונה: הקונה עובר תהליך ייעוץ והתאמה, והסוכן מקבל
+                דשבורד ניהול רכבים, לידים והודעות.
+              </p>
               <div class="role-options">
                 <button id="choose-buyer-btn" class="role-option" type="button">
                   <strong>קונה</strong>
@@ -85,6 +107,10 @@
                   <strong>סוכן</strong>
                   <span>נכנס לדשבורד, מעלה רכבים, מקבל לידים והודעות</span>
                 </button>
+              </div>
+              <div class="role-footer">
+                <span class="summary-pill">מסלול קונה: ייעוץ חכם</span>
+                <span class="summary-pill">מסלול סוכן: ניהול מלאי וקדימות</span>
               </div>
               <button id="back-role-btn" class="ghost-btn" type="button">חזרה</button>
             </article>
@@ -428,6 +454,6 @@
       </article>
     </template>
 
-    <script src="./app.js?v=4"></script>
+    <script src="./app.js?v=5"></script>
   </body>
 </html>
