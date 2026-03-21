@@ -1428,8 +1428,6 @@ let enterpriseLeads = JSON.parse(localStorage.getItem("bcarEnterpriseLeads") || 
 let agentAccounts = JSON.parse(localStorage.getItem("bcarAgentAccounts") || "[]");
 let pendingVerification = null;
 let currentVerificationMethod = "";
-let currentVerificationCode = "";
-let verificationExpiresAt = 0;
 
 const planCatalog = {
   privateSeller: { name: "מוכר פרטי", price: 0, vehicleLimit: 5, priorityBoost: 0 },
@@ -1440,7 +1438,14 @@ const planCatalog = {
 
 const MAX_AGENT_IMAGES = 4;
 const MAX_AGENT_IMAGE_SIZE_BYTES = 1.5 * 1024 * 1024;
-const VERIFICATION_CODE_TTL_MS = 5 * 60 * 1000;
+const VERIFICATION_CODE_LENGTH = 6;
+const API_AUTH_SEND_ENDPOINT = "/api/auth/send-otp";
+const API_AUTH_VERIFY_ENDPOINT = "/api/auth/verify-otp";
+
+if (verificationCodeInput) {
+  verificationCodeInput.setAttribute("maxlength", String(VERIFICATION_CODE_LENGTH));
+  verificationCodeInput.setAttribute("inputmode", "numeric");
+}
 
 function loadPersistedCollection(storageKey, fallbackCollection) {
   const storedValue = localStorage.getItem(storageKey);
@@ -1572,7 +1577,7 @@ verifyViaEmailBtn?.addEventListener("click", () => selectVerificationMethod("ema
 sendVerificationCodeBtn?.addEventListener("click", sendVerificationCode);
 confirmVerificationBtn?.addEventListener("click", confirmVerificationCode);
 verificationCodeInput?.addEventListener("input", () => {
-  verificationCodeInput.value = verificationCodeInput.value.replace(/\D/g, "").slice(0, 6);
+  verificationCodeInput.value = verificationCodeInput.value.replace(/\D/g, "").slice(0, VERIFICATION_CODE_LENGTH);
 });
 agentVehicleDescription?.addEventListener("input", syncAgentDescriptionCounter);
 agentVehicleImagesInput?.addEventListener("change", handleAgentImagesPreview);
@@ -2147,8 +2152,6 @@ function backFromVerification() {
   const sourceScreen = pendingVerification.sourceScreen || "sellerType";
   pendingVerification = null;
   currentVerificationMethod = "";
-  currentVerificationCode = "";
-  verificationExpiresAt = 0;
   if (verificationCodeInput) {
     verificationCodeInput.value = "";
   }
@@ -2162,17 +2165,17 @@ function backFromVerification() {
   showScreen(sourceScreen);
 }
 
-function startIdentityVerification({ sourceScreen, title, copy, email, phone, onSuccess }) {
+function startIdentityVerification({ sourceScreen, flow, title, copy, email, phone, onSuccess }) {
   pendingVerification = {
     sourceScreen,
+    flow,
     email,
     phone,
+    otpRequestId: "",
     onSuccess,
   };
 
   currentVerificationMethod = "";
-  currentVerificationCode = "";
-  verificationExpiresAt = 0;
 
   if (verificationTitle) {
     verificationTitle.textContent = title;
@@ -2218,7 +2221,7 @@ function selectVerificationMethod(method) {
   setVerificationStatus(`נבחר אימות דרך ${methodLabel}. לחצו על "שלח קוד אימות".`, "info");
 }
 
-function sendVerificationCode() {
+async function sendVerificationCode() {
   if (!pendingVerification) {
     return;
   }
@@ -2234,39 +2237,83 @@ function sendVerificationCode() {
     return;
   }
 
-  currentVerificationCode = generateVerificationCode();
-  verificationExpiresAt = Date.now() + VERIFICATION_CODE_TTL_MS;
+  const payload = {
+    channel: currentVerificationMethod,
+    flow: pendingVerification.flow,
+  };
+  if (currentVerificationMethod === "sms") {
+    payload.phone = pendingVerification.phone;
+  } else {
+    payload.email = pendingVerification.email;
+  }
 
-  const methodLabel = currentVerificationMethod === "sms" ? "הודעת SMS" : "מייל";
-  setVerificationStatus(`נשלח קוד אימות דרך ${methodLabel}. הקוד תקף ל-5 דקות.`, "info");
-  window.alert(`קוד אימות (הדמיה): ${currentVerificationCode}`);
-  verificationCodeInput?.focus();
+  sendVerificationCodeBtn?.setAttribute("disabled", "true");
+  setVerificationStatus("שולחים קוד אימות...", "info");
+
+  try {
+    const response = await fetch(API_AUTH_SEND_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const responseBody = await readApiResponse(response);
+    if (!response.ok) {
+      throw new Error(responseBody.error || "לא ניתן לשלוח כרגע קוד אימות.");
+    }
+
+    pendingVerification.otpRequestId = responseBody.otpId || "";
+    const methodLabel = currentVerificationMethod === "sms" ? "הודעה" : "מייל";
+    setVerificationStatus(`קוד האימות נשלח דרך ${methodLabel}.`, "info");
+    verificationCodeInput?.focus();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "אירעה שגיאה בשליחת קוד האימות.";
+    setVerificationStatus(message, "error");
+  } finally {
+    sendVerificationCodeBtn?.removeAttribute("disabled");
+  }
 }
 
-function confirmVerificationCode() {
+async function confirmVerificationCode() {
   if (!pendingVerification) {
     return;
   }
 
   const enteredCode = String(verificationCodeInput?.value || "").trim();
-  if (!currentVerificationCode) {
+  if (!pendingVerification.otpRequestId) {
     setVerificationStatus("יש לשלוח קוד אימות לפני שמאשרים.", "error");
     return;
   }
 
-  if (Date.now() > verificationExpiresAt) {
-    currentVerificationCode = "";
-    setVerificationStatus("תוקף הקוד פג. יש לשלוח קוד חדש.", "error");
+  if (enteredCode.length !== VERIFICATION_CODE_LENGTH) {
+    setVerificationStatus("קוד האימות חייב להכיל 6 ספרות.", "error");
     return;
   }
 
-  if (enteredCode.length !== 6 || enteredCode !== currentVerificationCode) {
-    setVerificationStatus("קוד האימות שגוי. נסו שוב.", "error");
-    return;
-  }
+  confirmVerificationBtn?.setAttribute("disabled", "true");
+  setVerificationStatus("בודקים את הקוד...", "info");
 
-  setVerificationStatus("האימות בוצע בהצלחה, ממשיכים...", "success");
-  completeIdentityVerification();
+  try {
+    const response = await fetch(API_AUTH_VERIFY_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        otpId: pendingVerification.otpRequestId,
+        code: enteredCode,
+      }),
+    });
+    const responseBody = await readApiResponse(response);
+    if (!response.ok || !responseBody.verified) {
+      throw new Error(responseBody.error || "קוד האימות שגוי. נסו שוב.");
+    }
+
+    setVerificationStatus("האימות בוצע בהצלחה, ממשיכים...", "success");
+    completeIdentityVerification();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "אירעה שגיאה בתהליך האימות.";
+    setVerificationStatus(message, "error");
+  } finally {
+    confirmVerificationBtn?.removeAttribute("disabled");
+  }
 }
 
 function completeIdentityVerification() {
@@ -2277,8 +2324,6 @@ function completeIdentityVerification() {
   const finalize = pendingVerification.onSuccess;
   pendingVerification = null;
   currentVerificationMethod = "";
-  currentVerificationCode = "";
-  verificationExpiresAt = 0;
   if (verificationCodeInput) {
     verificationCodeInput.value = "";
   }
@@ -2298,6 +2343,14 @@ function setVerificationStatus(message, type = "info") {
   verificationStatus.classList.toggle("is-success", type === "success");
 }
 
+async function readApiResponse(response) {
+  try {
+    return await response.json();
+  } catch (error) {
+    return {};
+  }
+}
+
 function maskVerificationTarget(method, value) {
   if (method === "sms") {
     const digits = String(value).replace(/\D/g, "");
@@ -2314,11 +2367,6 @@ function maskVerificationTarget(method, value) {
 
   return `${localPart[0]}***${localPart.slice(-1)}@${domain}`;
 }
-
-function generateVerificationCode() {
-  return String(Math.floor(100000 + Math.random() * 900000));
-}
-
 function handlePrivateSellerSubmit(event) {
   event.preventDefault();
   const formData = new FormData(privateSellerForm);
@@ -2344,6 +2392,7 @@ function handlePrivateSellerSubmit(event) {
 
   startIdentityVerification({
     sourceScreen: "privateSellerAuth",
+    flow: "private_seller",
     title: "אימות כניסה למוכר פרטי",
     copy: "כדי לשמור על אבטחה ואמינות הפרסום, נבצע קודם אימות חד-פעמי בהודעה או במייל.",
     email: privateAccount.email,
@@ -2414,6 +2463,7 @@ function handleAgentRegisterSubmit(event) {
 
   startIdentityVerification({
     sourceScreen: "agentRegister",
+    flow: "agent_register",
     title: "אימות הרשמה לסוכן רכב",
     copy: "לפני פתיחת החשבון נשלח קוד אימות חד-פעמי בהודעה או במייל לפי הבחירה שלכם.",
     email: account.email,
@@ -2441,6 +2491,7 @@ function handleAgentLoginSubmit(event) {
 
   startIdentityVerification({
     sourceScreen: "agentLogin",
+    flow: "agent_login",
     title: "אימות כניסה לסוכן רכב",
     copy: "לפני כניסה לחשבון נשלח קוד אימות חד-פעמי בהודעה או במייל לפי בחירתכם.",
     email: account.email,
