@@ -259,15 +259,31 @@
 - `index.html` - מבנה המסכים והטפסים
 - `styles.css` - עיצוב, גריד, רספונסיביות ותצוגת כרטיסים
 - `app.js` - לוגיקה עסקית, דירוג רכבים, ניהול סוכן ושמירה ב-`localStorage`
+- `server.js` - שרת API לאימות OTP אמיתי (שליחה ואימות קוד)
 
-## איך לפתוח את ה-MVP
+## אימות OTP אמיתי (SMS / Email)
 
-אפשרות פשוטה:
+הפרויקט כולל עכשיו API לאימות אמיתי דרך:
 
-1. לפתוח את `index.html` בדפדפן
+- SMS עם Twilio
+- אימייל עם Resend
 
-או דרך שרת מקומי:
+### הגדרת סביבה
+
+1. ליצור קובץ `.env` על בסיס `.env.example`
+2. למלא מפתחות API אמיתיים:
+   - `TWILIO_ACCOUNT_SID`
+   - `TWILIO_AUTH_TOKEN`
+   - `TWILIO_MESSAGING_SERVICE_SID` (או `TWILIO_FROM_NUMBER`)
+   - `RESEND_API_KEY`
+   - `RESEND_FROM_EMAIL`
+   - `OTP_SECRET`
+
+### הרצה
 
 1. לפתוח טרמינל בתיקייה
-2. להריץ `python -m http.server 8000`
-3. להיכנס לכתובת `http://localhost:8000`
+2. להריץ `npm install`
+3. להריץ `npm run dev`
+4. להיכנס לכתובת `http://localhost:3000`
+
+הערה: פתיחה ישירה של `index.html` בדפדפן לא תאפשר OTP אמיתי, כי נדרש צד שרת.
