@@ -186,20 +186,7 @@
             <article class="card auth-card auth-card-wide verification-card">
               <p class="eyebrow">אימות זהות</p>
               <h2 id="verification-title">לפני שממשיכים צריך לאמת את הזהות</h2>
-              <p id="verification-copy" class="section-text">
-                בחרו אם לקבל את הקוד בהודעת SMS או במייל, הזינו את הקוד ורק אז תמשיכו.
-              </p>
-
-              <div class="verification-methods">
-                <button id="verify-via-sms-btn" class="role-option verification-method" type="button">
-                  <strong>אימות בהודעה</strong>
-                  <span>קבלת קוד חד־פעמי ב-SMS למספר הטלפון שהוזן</span>
-                </button>
-                <button id="verify-via-email-btn" class="role-option verification-method" type="button">
-                  <strong>אימות במייל</strong>
-                  <span>קבלת קוד חד־פעמי לאימייל שהוזן</span>
-                </button>
-              </div>
+              <p id="verification-copy" class="section-text">קוד חד-פעמי יישלח למייל שלך. הזינו אותו כדי להמשיך.</p>
 
               <div id="verification-target" class="mini-note hidden"></div>
 
@@ -222,25 +209,25 @@
           <div class="auth-wrap">
             <article class="card auth-card">
               <p class="eyebrow">הרשמה לפני התאמה</p>
-              <h2>Fill your details and verify identity before starting the questionnaire</h2>
-              <p class="section-text">Enter full name, email and phone, then choose OTP delivery by SMS or email.</p>
+              <h2>ממלאים פרטים ומאמתים זהות לפני תחילת השאלון</h2>
+              <p class="section-text">מלאו שם מלא, אימייל וטלפון, ואז אמתו עם קוד חד-פעמי שיישלח למייל.</p>
 
               <div id="user-chip" class="user-chip hidden"></div>
 
               <form id="buyer-auth-form" class="agent-auth-form">
                 <label class="field-block">
-                  <span>Full Name</span>
-                  <input name="fullName" placeholder="Full Name" required />
+                  <span>שם מלא</span>
+                  <input name="fullName" placeholder="שם מלא" required />
                 </label>
                 <label class="field-block">
-                  <span>Email</span>
+                  <span>אימייל</span>
                   <input name="email" type="email" placeholder="name@example.com" required />
                 </label>
                 <label class="field-block">
-                  <span>Phone</span>
+                  <span>טלפון</span>
                   <input name="phone" placeholder="050-000-0000" required />
                 </label>
-                <button class="primary-btn" type="submit">Continue To Verification</button>
+                <button class="primary-btn" type="submit">המשך לאימות</button>
               </form>
 
               <button id="auth-continue-btn" class="primary-btn hidden" type="button">להמשך לשאלון</button>
@@ -633,6 +620,6 @@
       </article>
     </template>
 
-    <script src="./app.js?v=10"></script>
+    <script src="./app.js?v=11"></script>
   </body>
 </html>

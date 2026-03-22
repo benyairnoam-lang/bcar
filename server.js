@@ -14,6 +14,15 @@ const OTP_SECRET = process.env.OTP_SECRET || "change-this-secret-in-env";
 
 const ALLOWED_CHANNELS = new Set(["sms", "email"]);
 const ALLOWED_FLOWS = new Set(["buyer_auth", "private_seller", "agent_register", "agent_login"]);
+const FLOW_ALIASES = new Map([
+  ["buyer", "buyer_auth"],
+  ["buyerauth", "buyer_auth"],
+  ["private", "private_seller"],
+  ["privateseller", "private_seller"],
+  ["agent", "agent_login"],
+  ["agentlogin", "agent_login"],
+  ["agentregister", "agent_register"],
+]);
 
 const otpStore = new Map();
 const sendRateStore = new Map();
@@ -26,10 +35,11 @@ app.post("/api/auth/send-otp", async (req, res) => {
     cleanupExpiredOtpRecords();
 
     const { channel, flow, phone, email } = req.body || {};
+    const normalizedFlow = normalizeFlow(flow);
     if (!ALLOWED_CHANNELS.has(channel)) {
       return res.status(400).json({ error: "ערוץ אימות לא תקין." });
     }
-    if (!ALLOWED_FLOWS.has(flow)) {
+    if (!normalizedFlow) {
       return res.status(400).json({ error: "זרימת אימות לא תקינה." });
     }
 
@@ -38,7 +48,7 @@ app.post("/api/auth/send-otp", async (req, res) => {
       return res.status(400).json({ error: channel === "sms" ? "מספר טלפון לא תקין." : "כתובת אימייל לא תקינה." });
     }
 
-    const rateKey = `${flow}:${channel}:${normalizedTarget}`;
+    const rateKey = `${normalizedFlow}:${channel}:${normalizedTarget}`;
     const rateResult = registerSendAttempt(rateKey);
     if (!rateResult.allowed) {
       return res.status(429).json({ error: rateResult.error });
@@ -60,7 +70,7 @@ app.post("/api/auth/send-otp", async (req, res) => {
 
     otpStore.set(otpId, {
       channel,
-      flow,
+      flow: normalizedFlow,
       target: normalizedTarget,
       codeHash: hashOtpCode(code, otpId),
       expiresAt: Date.now() + OTP_TTL_MS,
@@ -231,6 +241,21 @@ function normalizeEmail(value) {
 
   const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   return isValid ? email : "";
+}
+
+function normalizeFlow(value) {
+  const raw = String(value || "").trim();
+  if (!raw) {
+    return "";
+  }
+
+  if (ALLOWED_FLOWS.has(raw)) {
+    return raw;
+  }
+
+  const compact = raw.toLowerCase().replace(/[\s-]+/g, "");
+  const mapped = FLOW_ALIASES.get(compact);
+  return mapped || "";
 }
 
 async function sendSmsOtp(phone, code) {
