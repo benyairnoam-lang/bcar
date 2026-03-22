@@ -982,6 +982,31 @@ textarea:focus-visible {
   font-weight: 700;
 }
 
+.dealer-rating-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.dealer-rating-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(226, 184, 93, 0.2);
+  color: #6c4c00;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.seller-profile-btn {
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+}
+
 .action-btn {
   flex: 1;
   display: inline-flex;
@@ -1005,6 +1030,128 @@ textarea:focus-visible {
 .message-btn {
   background: linear-gradient(135deg, #264653, #1d3440);
   color: white;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.seller-profile-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(22, 33, 40, 0.42);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.seller-profile-modal.hidden {
+  display: none;
+}
+
+.seller-profile-surface {
+  width: min(720px, 100%);
+  max-height: min(88vh, 860px);
+  overflow: auto;
+  border-radius: 24px;
+  background: var(--paper-strong);
+  border: 1px solid rgba(22, 33, 40, 0.08);
+  box-shadow: 0 26px 48px rgba(22, 33, 40, 0.2);
+  padding: 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.seller-profile-close {
+  justify-self: end;
+}
+
+.seller-profile-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 1.9vw, 1.7rem);
+}
+
+.seller-profile-meta {
+  margin: 0;
+  color: var(--muted);
+}
+
+.seller-profile-rating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(226, 184, 93, 0.2), rgba(181, 75, 49, 0.12));
+  border: 1px solid rgba(181, 75, 49, 0.2);
+}
+
+.seller-profile-rating strong {
+  font-size: 1.18rem;
+  color: var(--accent-deep);
+}
+
+.seller-profile-rating span {
+  color: var(--muted);
+}
+
+.seller-reviews-list {
+  display: grid;
+  gap: 10px;
+  max-height: 280px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.seller-review-item {
+  border: 1px solid rgba(22, 33, 40, 0.08);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.seller-review-item p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.seller-review-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.seller-review-head span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.seller-review-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.seller-review-form.is-disabled {
+  opacity: 0.7;
+}
+
+.seller-review-form select,
+.seller-review-form textarea {
+  border: 1px solid rgba(22, 33, 40, 0.12);
+  border-radius: 14px;
+  padding: 12px 13px;
+  background: rgba(255, 255, 255, 0.92);
+  font: inherit;
+}
+
+.seller-review-form textarea {
+  min-height: 96px;
+  resize: vertical;
 }
 
 @media (max-width: 1200px) {
@@ -1067,7 +1214,8 @@ textarea:focus-visible {
   .auth-actions,
   .step-actions,
   .vehicle-top,
-  .actions-row {
+  .actions-row,
+  .dealer-rating-row {
     flex-direction: column;
     align-items: stretch;
   }

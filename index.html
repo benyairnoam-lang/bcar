@@ -611,6 +611,10 @@
           <p class="dealer-label">המוכר המתאים</p>
           <p class="dealer-name"></p>
           <p class="dealer-meta"></p>
+          <div class="dealer-rating-row">
+            <span class="dealer-rating-chip"></span>
+            <button class="ghost-btn seller-profile-btn" type="button">פרופיל מוכר</button>
+          </div>
         </div>
         <div class="actions-row">
           <a class="action-btn phone-btn" target="_blank" rel="noreferrer">התקשר</a>
@@ -620,6 +624,42 @@
       </article>
     </template>
 
-    <script src="./app.js?v=11"></script>
+    <div id="seller-profile-modal" class="seller-profile-modal hidden" role="dialog" aria-modal="true" aria-labelledby="seller-profile-title">
+      <div class="seller-profile-surface">
+        <button id="seller-profile-close-btn" class="ghost-btn seller-profile-close" type="button">סגור</button>
+        <p class="eyebrow">פרופיל מוכר</p>
+        <h3 id="seller-profile-title" class="seller-profile-title"></h3>
+        <p id="seller-profile-meta" class="seller-profile-meta"></p>
+        <div class="seller-profile-rating">
+          <strong id="seller-profile-rating-value"></strong>
+          <span id="seller-profile-rating-count"></span>
+        </div>
+        <div id="seller-profile-reviews" class="seller-reviews-list"></div>
+        <form id="seller-review-form" class="seller-review-form">
+          <label class="field-block">
+            <span>דירוג</span>
+            <select name="rating" required>
+              <option value="5">5/5</option>
+              <option value="4">4/5</option>
+              <option value="3">3/5</option>
+              <option value="2">2/5</option>
+              <option value="1">1/5</option>
+            </select>
+          </label>
+          <label class="field-block">
+            <span>ביקורת</span>
+            <textarea
+              name="reviewText"
+              maxlength="320"
+              placeholder="כתוב/כתבי חוויה מהמוכר, שירות ואמינות"
+              required
+            ></textarea>
+          </label>
+          <button class="primary-btn" type="submit">הוסף ביקורת ודירוג</button>
+        </form>
+      </div>
+    </div>
+
+    <script src="./app.js?v=12"></script>
   </body>
 </html>

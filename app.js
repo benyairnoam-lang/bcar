@@ -1200,6 +1200,57 @@ const defaultDealers = [
   { id: 6, name: "דניאל פרץ | South Mobility", phone: "055-2678901", area: "דרום", city: "באר שבע" },
 ];
 
+const defaultDealerReviews = [
+  {
+    id: 1,
+    dealerId: 1,
+    buyerName: "Dana",
+    rating: 5,
+    text: "Seller was fast, transparent, and very helpful through the full process.",
+    createdAt: "2026-02-11T10:15:00.000Z",
+  },
+  {
+    id: 2,
+    dealerId: 1,
+    buyerName: "Omer",
+    rating: 4,
+    text: "Great communication and clear details about the car condition.",
+    createdAt: "2026-02-28T09:40:00.000Z",
+  },
+  {
+    id: 3,
+    dealerId: 2,
+    buyerName: "Shira",
+    rating: 5,
+    text: "Very patient service and quick response to all my questions.",
+    createdAt: "2026-03-01T14:25:00.000Z",
+  },
+  {
+    id: 4,
+    dealerId: 3,
+    buyerName: "Avi",
+    rating: 4,
+    text: "Good experience overall, fair price and accurate listing information.",
+    createdAt: "2026-02-20T08:00:00.000Z",
+  },
+  {
+    id: 5,
+    dealerId: 4,
+    buyerName: "Noa",
+    rating: 5,
+    text: "Professional seller with excellent follow-up after the first call.",
+    createdAt: "2026-03-08T16:30:00.000Z",
+  },
+  {
+    id: 6,
+    dealerId: 5,
+    buyerName: "Lior",
+    rating: 4,
+    text: "Reliable and organized. I received all documents and full history.",
+    createdAt: "2026-03-14T12:00:00.000Z",
+  },
+];
+
 const questions = [
   {
     id: "budget",
@@ -1354,10 +1405,12 @@ const answerLabels = {
 const storageKeys = {
   vehicles: "bcarVehicles",
   dealers: "bcarDealers",
+  dealerReviews: "bcarDealerReviews",
 };
 
 let vehicles = loadPersistedCollection(storageKeys.vehicles, defaultVehicles).map((vehicle) => enrichVehicle(vehicle));
 let dealers = loadPersistedCollection(storageKeys.dealers, defaultDealers);
+let dealerReviews = loadPersistedCollection(storageKeys.dealerReviews, defaultDealerReviews);
 
 const screens = {
   landing: document.querySelector("#landing-screen"),
@@ -1414,6 +1467,14 @@ const agentVehicleDescription = document.querySelector("#agent-vehicle-descripti
 const agentDescriptionCounter = document.querySelector("#agent-description-counter");
 const agentVehicleImagesInput = document.querySelector("#agent-vehicle-images");
 const agentImagePreview = document.querySelector("#agent-image-preview");
+const sellerProfileModal = document.querySelector("#seller-profile-modal");
+const sellerProfileCloseBtn = document.querySelector("#seller-profile-close-btn");
+const sellerProfileTitle = document.querySelector("#seller-profile-title");
+const sellerProfileMeta = document.querySelector("#seller-profile-meta");
+const sellerProfileRatingValue = document.querySelector("#seller-profile-rating-value");
+const sellerProfileRatingCount = document.querySelector("#seller-profile-rating-count");
+const sellerProfileReviews = document.querySelector("#seller-profile-reviews");
+const sellerReviewForm = document.querySelector("#seller-review-form");
 
 let currentQuestionIndex = 0;
 let answers = {};
@@ -1426,6 +1487,7 @@ let systemLeads = JSON.parse(localStorage.getItem("bcarSystemLeads") || "[]");
 let enterpriseLeads = JSON.parse(localStorage.getItem("bcarEnterpriseLeads") || "[]");
 let agentAccounts = JSON.parse(localStorage.getItem("bcarAgentAccounts") || "[]");
 let pendingVerification = null;
+let activeSellerProfileDealerId = null;
 
 const planCatalog = {
   privateSeller: { name: "מוכר פרטי", price: 0, vehicleLimit: 5, priorityBoost: 0 },
@@ -1437,6 +1499,7 @@ const planCatalog = {
 const MAX_AGENT_IMAGES = 4;
 const MAX_AGENT_IMAGE_SIZE_BYTES = 1.5 * 1024 * 1024;
 const VERIFICATION_CODE_LENGTH = 6;
+const MIN_REVIEW_TEXT_LENGTH = 8;
 const API_BASE_URL = (() => {
   if (typeof window === "undefined" || !window.location) {
     return "";
@@ -1491,6 +1554,10 @@ function saveVehicles() {
 
 function saveDealers() {
   localStorage.setItem(storageKeys.dealers, JSON.stringify(dealers));
+}
+
+function saveDealerReviews() {
+  localStorage.setItem(storageKeys.dealerReviews, JSON.stringify(dealerReviews));
 }
 
 function syncAgentDescriptionCounter() {
@@ -1594,6 +1661,18 @@ verificationCodeInput?.addEventListener("input", () => {
 });
 agentVehicleDescription?.addEventListener("input", syncAgentDescriptionCounter);
 agentVehicleImagesInput?.addEventListener("change", handleAgentImagesPreview);
+sellerProfileCloseBtn?.addEventListener("click", closeSellerProfile);
+sellerReviewForm?.addEventListener("submit", handleSellerReviewSubmit);
+sellerProfileModal?.addEventListener("click", (event) => {
+  if (event.target === sellerProfileModal) {
+    closeSellerProfile();
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !sellerProfileModal?.classList.contains("hidden")) {
+    closeSellerProfile();
+  }
+});
 
 syncDealersFromAccounts();
 clearLegacyAgentState();
@@ -1610,6 +1689,10 @@ syncAgentDescriptionCounter();
 showScreen("landing");
 
 function showScreen(screenName) {
+  if (screenName !== "results") {
+    closeSellerProfile();
+  }
+
   Object.entries(screens).forEach(([name, element]) => {
     element.classList.toggle("active", name === screenName);
   });
@@ -1857,6 +1940,9 @@ function renderResults() {
     )}.`;
     card.querySelector(".dealer-name").textContent = dealer.name;
     card.querySelector(".dealer-meta").textContent = `${dealer.city} | אזור פעילות: ${dealer.area} | ${dealer.phone}`;
+    const dealerRatingSummary = getDealerRatingSummary(dealer.id);
+    card.querySelector(".dealer-rating-chip").textContent = formatDealerRatingSummary(dealerRatingSummary);
+    card.querySelector(".seller-profile-btn").addEventListener("click", () => openSellerProfile(dealer.id));
 
     if (vehicle.images?.length) {
       vehicleImage.src = vehicle.images[0];
@@ -1890,6 +1976,194 @@ function renderResults() {
 
     resultsGrid.appendChild(card);
   });
+}
+
+function getDealerReviews(dealerId) {
+  return dealerReviews
+    .filter((review) => review.dealerId === dealerId && Number.isFinite(Number(review.rating)))
+    .sort((first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime());
+}
+
+function getDealerRatingSummary(dealerId) {
+  const reviews = getDealerReviews(dealerId);
+  if (!reviews.length) {
+    return { average: 0, count: 0 };
+  }
+
+  const total = reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0);
+  return {
+    average: total / reviews.length,
+    count: reviews.length,
+  };
+}
+
+function formatDealerRatingSummary(summary) {
+  if (!summary.count) {
+    return "ללא דירוג עדיין";
+  }
+
+  return `${summary.average.toFixed(1)} / 5 (${summary.count} ביקורות)`;
+}
+
+function openSellerProfile(dealerId) {
+  if (!sellerProfileModal) {
+    return;
+  }
+  if (!screens.results?.classList.contains("active")) {
+    return;
+  }
+
+  activeSellerProfileDealerId = dealerId;
+  renderSellerProfile();
+  sellerProfileModal.classList.remove("hidden");
+  document.body.classList.add("modal-open");
+}
+
+function closeSellerProfile() {
+  if (!sellerProfileModal) {
+    return;
+  }
+
+  sellerProfileModal.classList.add("hidden");
+  document.body.classList.remove("modal-open");
+  activeSellerProfileDealerId = null;
+}
+
+function renderSellerProfile() {
+  if (
+    !activeSellerProfileDealerId ||
+    !sellerProfileTitle ||
+    !sellerProfileMeta ||
+    !sellerProfileRatingValue ||
+    !sellerProfileRatingCount
+  ) {
+    return;
+  }
+
+  const dealer = dealers.find((entry) => entry.id === activeSellerProfileDealerId);
+  if (!dealer) {
+    closeSellerProfile();
+    return;
+  }
+
+  const summary = getDealerRatingSummary(dealer.id);
+  sellerProfileTitle.textContent = dealer.name;
+  sellerProfileMeta.textContent = `${dealer.city} | אזור פעילות: ${dealer.area} | ${dealer.phone}`;
+  sellerProfileRatingValue.textContent = summary.count ? `${summary.average.toFixed(1)} / 5` : "אין דירוג עדיין";
+  sellerProfileRatingCount.textContent = summary.count ? `${summary.count} ביקורות` : "עדיין אין ביקורות למוכר הזה";
+  renderSellerProfileReviews(dealer.id);
+
+  if (sellerReviewForm) {
+    const isBuyer = user?.role === "buyer";
+    const submitButton = sellerReviewForm.querySelector('button[type="submit"]');
+    const textField = sellerReviewForm.querySelector('textarea[name="reviewText"]');
+    const ratingField = sellerReviewForm.querySelector('select[name="rating"]');
+    sellerReviewForm.classList.toggle("is-disabled", !isBuyer);
+    if (textField) {
+      textField.disabled = !isBuyer;
+    }
+    if (ratingField) {
+      ratingField.disabled = !isBuyer;
+    }
+    if (submitButton) {
+      submitButton.disabled = !isBuyer;
+      submitButton.textContent = isBuyer ? "הוסף ביקורת ודירוג" : "רק קונה מחובר יכול להוסיף ביקורת";
+    }
+  }
+}
+
+function renderSellerProfileReviews(dealerId) {
+  if (!sellerProfileReviews) {
+    return;
+  }
+
+  const reviews = getDealerReviews(dealerId);
+  sellerProfileReviews.innerHTML = "";
+
+  if (!reviews.length) {
+    const emptyItem = document.createElement("div");
+    emptyItem.className = "seller-review-item is-empty";
+    emptyItem.innerHTML = "<strong>אין ביקורות עדיין</strong><p>תהיו הראשונים לדרג את המוכר.</p>";
+    sellerProfileReviews.appendChild(emptyItem);
+    return;
+  }
+
+  reviews.slice(0, 12).forEach((review) => {
+    const item = document.createElement("article");
+    item.className = "seller-review-item";
+    const stars = "★".repeat(Math.max(1, Math.min(5, Number(review.rating) || 0)));
+    const header = document.createElement("div");
+    header.className = "seller-review-head";
+
+    const title = document.createElement("strong");
+    title.textContent = `${review.buyerName || "לקוח"} | ${stars}`;
+
+    const date = document.createElement("span");
+    date.textContent = formatReviewDate(review.createdAt);
+
+    const body = document.createElement("p");
+    body.textContent = review.text || "";
+
+    header.appendChild(title);
+    header.appendChild(date);
+    item.appendChild(header);
+    item.appendChild(body);
+    sellerProfileReviews.appendChild(item);
+  });
+}
+
+function handleSellerReviewSubmit(event) {
+  event.preventDefault();
+
+  if (!activeSellerProfileDealerId) {
+    return;
+  }
+
+  if (user?.role !== "buyer") {
+    window.alert("רק קונה מחובר יכול להוסיף ביקורת.");
+    return;
+  }
+
+  const formData = new FormData(sellerReviewForm);
+  const rating = Number(formData.get("rating"));
+  const reviewText = String(formData.get("reviewText") || "").trim();
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    window.alert("יש לבחור דירוג בין 1 ל-5.");
+    return;
+  }
+
+  if (reviewText.length < MIN_REVIEW_TEXT_LENGTH) {
+    window.alert(`הביקורת קצרה מדי. יש לכתוב לפחות ${MIN_REVIEW_TEXT_LENGTH} תווים.`);
+    return;
+  }
+
+  dealerReviews.unshift({
+    id: Date.now(),
+    dealerId: activeSellerProfileDealerId,
+    buyerName: user.name || "לקוח",
+    rating,
+    text: reviewText,
+    createdAt: new Date().toISOString(),
+  });
+  saveDealerReviews();
+  sellerReviewForm.reset();
+  const ratingField = sellerReviewForm.querySelector('select[name="rating"]');
+  if (ratingField) {
+    ratingField.value = "5";
+  }
+
+  renderSellerProfile();
+  renderResults();
+  window.alert("הביקורת נשמרה בהצלחה.");
+}
+
+function formatReviewDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return date.toLocaleDateString("he-IL");
 }
 
 function findMatches(preferences) {
