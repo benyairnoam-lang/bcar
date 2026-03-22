@@ -1447,6 +1447,8 @@ const agentVehicleForm = document.querySelector("#agent-vehicle-form");
 const agentVehiclesList = document.querySelector("#agent-vehicles-list");
 const agentLeadsList = document.querySelector("#agent-leads-list");
 const agentMessagesList = document.querySelector("#agent-messages-list");
+const agentReviewsList = document.querySelector("#agent-reviews-list");
+const agentRatingSummary = document.querySelector("#agent-rating-summary");
 const agentDashboardTitle = document.querySelector("#agent-dashboard-title");
 const agentPlanCopy = document.querySelector("#agent-plan-copy");
 const statDay = document.querySelector("#stat-day");
@@ -2153,6 +2155,10 @@ function handleSellerReviewSubmit(event) {
     ratingField.value = "5";
   }
 
+  if (agentSession?.dealerId === activeSellerProfileDealerId) {
+    renderAgentDashboard();
+  }
+
   renderSellerProfile();
   renderResults();
   window.alert("הביקורת נשמרה בהצלחה.");
@@ -2440,6 +2446,7 @@ function renderAgentDashboard() {
   renderAgentVehicles(dealerVehicles, plan, isPrivateSeller);
   renderAgentLeads(dealerLeads);
   renderAgentMessages(dealerMessages);
+  renderAgentReviews(agentSession.dealerId);
 }
 
 function backFromVerification() {
@@ -2925,6 +2932,36 @@ function renderAgentMessages(dealerMessages) {
     item.className = "list-item";
     item.innerHTML = `<strong>${message.from} | ${message.subject}</strong><p>${message.body}</p>`;
     agentMessagesList.appendChild(item);
+  });
+}
+
+function renderAgentReviews(dealerId) {
+  if (!agentReviewsList || !agentRatingSummary) {
+    return;
+  }
+
+  const summary = getDealerRatingSummary(dealerId);
+  const reviews = getDealerReviews(dealerId);
+
+  if (!summary.count) {
+    agentRatingSummary.innerHTML = `<strong>אין דירוג עדיין</strong><span>0 ביקורות</span>`;
+    agentReviewsList.innerHTML = `<div class="list-item"><strong>עדיין אין ביקורות</strong><p>ברגע שקונים יוסיפו דירוג וביקורת, זה יופיע כאן.</p></div>`;
+    return;
+  }
+
+  agentRatingSummary.innerHTML = `<strong>${summary.average.toFixed(1)} / 5</strong><span>${summary.count} ביקורות</span>`;
+  agentReviewsList.innerHTML = "";
+
+  reviews.slice(0, 8).forEach((review) => {
+    const item = document.createElement("div");
+    item.className = "list-item seller-dashboard-review";
+    const stars = "★".repeat(Math.max(1, Math.min(5, Number(review.rating) || 0)));
+    item.innerHTML = `
+      <strong>${review.buyerName || "לקוח"} | ${stars}</strong>
+      <p>${review.text || ""}</p>
+      <span class="seller-review-date">${formatReviewDate(review.createdAt)}</span>
+    `;
+    agentReviewsList.appendChild(item);
   });
 }
 
