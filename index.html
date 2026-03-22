@@ -222,18 +222,26 @@
           <div class="auth-wrap">
             <article class="card auth-card">
               <p class="eyebrow">הרשמה לפני התאמה</p>
-              <h2>כדי להתחיל נבקש כניסה עם Google</h2>
-              <p class="section-text">
-                ב-MVP הזה הכניסה היא הדמיה של Google Sign-In כדי להמחיש את ה-flow.
-                במערכת אמיתית נחבר זאת ל-Google OAuth.
-              </p>
+              <h2>Fill your details and verify identity before starting the questionnaire</h2>
+              <p class="section-text">Enter full name, email and phone, then choose OTP delivery by SMS or email.</p>
 
               <div id="user-chip" class="user-chip hidden"></div>
 
-              <button id="google-login-btn" class="google-btn" type="button">
-                <span class="google-mark">G</span>
-                המשך עם Google
-              </button>
+              <form id="buyer-auth-form" class="agent-auth-form">
+                <label class="field-block">
+                  <span>Full Name</span>
+                  <input name="fullName" placeholder="Full Name" required />
+                </label>
+                <label class="field-block">
+                  <span>Email</span>
+                  <input name="email" type="email" placeholder="name@example.com" required />
+                </label>
+                <label class="field-block">
+                  <span>Phone</span>
+                  <input name="phone" placeholder="050-000-0000" required />
+                </label>
+                <button class="primary-btn" type="submit">Continue To Verification</button>
+              </form>
 
               <button id="auth-continue-btn" class="primary-btn hidden" type="button">להמשך לשאלון</button>
               <button id="back-to-landing-btn" class="ghost-btn" type="button">חזרה לדף הבית</button>
@@ -625,6 +633,6 @@
       </article>
     </template>
 
-    <script src="./app.js?v=9"></script>
+    <script src="./app.js?v=10"></script>
   </body>
 </html>

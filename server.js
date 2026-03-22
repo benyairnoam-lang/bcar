@@ -13,7 +13,7 @@ const SEND_MAX_PER_WINDOW = 5;
 const OTP_SECRET = process.env.OTP_SECRET || "change-this-secret-in-env";
 
 const ALLOWED_CHANNELS = new Set(["sms", "email"]);
-const ALLOWED_FLOWS = new Set(["private_seller", "agent_register", "agent_login"]);
+const ALLOWED_FLOWS = new Set(["buyer_auth", "private_seller", "agent_register", "agent_login"]);
 
 const otpStore = new Map();
 const sendRateStore = new Map();

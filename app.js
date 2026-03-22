@@ -1388,6 +1388,7 @@ const resultsGrid = document.querySelector("#results-grid");
 const vehicleCardTemplate = document.querySelector("#vehicle-card-template");
 const userChip = document.querySelector("#user-chip");
 const authContinueBtn = document.querySelector("#auth-continue-btn");
+const buyerAuthForm = document.querySelector("#buyer-auth-form");
 const plansGrid = document.querySelector("#plans-grid");
 const agentVehicleForm = document.querySelector("#agent-vehicle-form");
 const agentVehiclesList = document.querySelector("#agent-vehicles-list");
@@ -1556,7 +1557,6 @@ document.querySelector("#back-enterprise-info-btn").addEventListener("click", ()
 document.querySelector("#back-verification-btn").addEventListener("click", backFromVerification);
 document.querySelector("#back-agent-register-btn").addEventListener("click", () => showScreen("agentAuth"));
 document.querySelector("#back-agent-login-btn").addEventListener("click", () => showScreen("agentAuth"));
-document.querySelector("#google-login-btn").addEventListener("click", signInWithGoogleDemo);
 authContinueBtn.addEventListener("click", startQuizFlow);
 document.querySelector("#restart-btn").addEventListener("click", resetQuiz);
 backBtn.addEventListener("click", goBackQuestion);
@@ -1570,6 +1570,7 @@ plansGrid.addEventListener("click", handlePlanSelection);
 agentVehicleForm.addEventListener("submit", handleAgentVehicleSubmit);
 agentRegisterForm.addEventListener("submit", handleAgentRegisterSubmit);
 agentLoginForm.addEventListener("submit", handleAgentLoginSubmit);
+buyerAuthForm?.addEventListener("submit", handleBuyerAuthSubmit);
 privateSellerForm?.addEventListener("submit", handlePrivateSellerSubmit);
 enterpriseLeadForm?.addEventListener("submit", handleEnterpriseLeadSubmit);
 verifyViaSmsBtn?.addEventListener("click", () => selectVerificationMethod("sms"));
@@ -1616,6 +1617,7 @@ function goToPrivateSellerAuth() {
 }
 
 function goToAuth() {
+  prefillBuyerAuthForm();
   syncAuthUI();
   showScreen("auth");
 }
@@ -1623,15 +1625,6 @@ function goToAuth() {
 function goToAgentAuth() {
   syncPlanUI();
   showScreen("agentAuth");
-}
-
-function signInWithGoogleDemo() {
-  user = {
-    name: "Noam Cohen",
-    email: "noam.demo@gmail.com",
-  };
-  localStorage.setItem("bcarUser", JSON.stringify(user));
-  syncAuthUI();
 }
 
 function syncAuthUI() {
@@ -1643,7 +1636,27 @@ function syncAuthUI() {
 
   userChip.textContent = `${user.name} | ${user.email}`;
   userChip.classList.remove("hidden");
-  authContinueBtn.classList.remove("hidden");
+  authContinueBtn.classList.add("hidden");
+}
+
+function prefillBuyerAuthForm() {
+  if (!buyerAuthForm || !user) {
+    return;
+  }
+
+  const fullNameInput = buyerAuthForm.querySelector('input[name="fullName"]');
+  const emailInput = buyerAuthForm.querySelector('input[name="email"]');
+  const phoneInput = buyerAuthForm.querySelector('input[name="phone"]');
+
+  if (fullNameInput && !fullNameInput.value) {
+    fullNameInput.value = user.name || "";
+  }
+  if (emailInput && !emailInput.value) {
+    emailInput.value = user.email || "";
+  }
+  if (phoneInput && !phoneInput.value) {
+    phoneInput.value = user.phone || "";
+  }
 }
 
 function startQuizFlow() {
@@ -2367,6 +2380,50 @@ function maskVerificationTarget(method, value) {
 
   return `${localPart[0]}***${localPart.slice(-1)}@${domain}`;
 }
+
+function handleBuyerAuthSubmit(event) {
+  event.preventDefault();
+  if (!buyerAuthForm) {
+    return;
+  }
+
+  const formData = new FormData(buyerAuthForm);
+  const buyerProfile = {
+    name: String(formData.get("fullName")).trim(),
+    email: String(formData.get("email")).trim().toLowerCase(),
+    phone: String(formData.get("phone")).trim(),
+  };
+
+  if (!buyerProfile.name || !buyerProfile.email || !buyerProfile.phone) {
+    window.alert("יש למלא שם, אימייל ומספר טלפון לפני שממשיכים.");
+    return;
+  }
+
+  startIdentityVerification({
+    sourceScreen: "auth",
+    flow: "buyer_auth",
+    title: "אימות קונה לפני התחלת התאמה",
+    copy: "נשלח קוד חד-פעמי בהודעה או באימייל, ורק לאחר אימות נעבור לשאלון ההתאמה.",
+    email: buyerProfile.email,
+    phone: buyerProfile.phone,
+    onSuccess: () => {
+      user = {
+        ...user,
+        name: buyerProfile.name,
+        email: buyerProfile.email,
+        phone: buyerProfile.phone,
+        role: "buyer",
+        verifiedAt: new Date().toISOString(),
+      };
+
+      localStorage.setItem("bcarUser", JSON.stringify(user));
+      syncAuthUI();
+      buyerAuthForm.reset();
+      startQuizFlow();
+    },
+  });
+}
+
 function handlePrivateSellerSubmit(event) {
   event.preventDefault();
   const formData = new FormData(privateSellerForm);
