@@ -12,6 +12,8 @@ node_modules/
 dist/
 build/
 .next/
+db/*.sqlite
+db/*.sqlite-*
 
 # Env files
 .env

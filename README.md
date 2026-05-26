@@ -1,289 +1,244 @@
 # Bcar
 
-אפליקציה לחיבור חכם בין קונה רכב פרטי לבין סוכן/סוכנות שיש להם במלאי רכב מתאים.
+Bcar is an MVP for intelligent car matchmaking. It helps private buyers understand what kind of car fits their real needs, then connects them with a seller or dealer who has a relevant vehicle in stock.
 
-## חזון
+The project includes a Hebrew RTL user experience, buyer and seller flows, OTP identity verification, vehicle matching logic, dealer inventory management, and a server-side persistence layer.
 
-המשתמש עונה על מספר שאלות קצרות:
+## Product Vision
+
+Private car buyers often struggle with three questions:
+
+- Which car actually fits my budget, lifestyle, and maintenance expectations?
+- Where is that car available right now?
+- Which seller should I contact first?
 
-- תקציב
-- שימוש עיקרי
-- גודל רכב רצוי
-- סוג הנעה
-- העדפות אבזור
-- חדש/יד שנייה
+Bcar shortens the path between "What do I need?" and "Who should I talk to now?" by combining a guided questionnaire, a scoring-based matching engine, and seller contact workflows.
 
-המערכת מנתחת את הצרכים, משווה אותם למלאי אמיתי של סוכנויות, ומחזירה:
+## Current MVP
 
-- רכבים מומלצים
-- התאמה לפי רמת התאמה
-- סוכן מתאים שאפשר לפנות אליו מיד
+The current project is a working HTML/CSS/JavaScript MVP with a Node.js and Express backend.
 
-## הבעיה שאנחנו פותרים
+### Buyer Flow
 
-לקוח פרטי בדרך כלל:
+- Landing page and role selection
+- Buyer registration with name, email, and phone
+- Email OTP identity verification before starting the questionnaire
+- Multi-step car-matching questionnaire
+- Matching engine based on budget, use case, region, powertrain, size, maintenance level, and other preferences
+- Results screen with top vehicle matches
+- Seller contact actions, including phone, WhatsApp, and in-app messages
+- Seller profile modal with ratings and reviews
 
-- לא יודע איזה רכב באמת מתאים לו
-- לא יודע אצל מי הרכב זמין במלאי
-- מבזבז זמן בין אתרים, מודעות וסוכנים
+### Seller Flow
 
-המטרה היא לקצר את הדרך בין "מה אני צריך?" לבין "עם מי אני מדבר עכשיו?".
+- Seller role selection for private sellers, car agents, and enterprise/importer leads
+- Private seller onboarding and dashboard access
+- Car agent registration and login flows
+- Plan selection during agent registration: Starter, Growth, or Pro
+- Dealer profile creation with agency details, contact person, email, phone, city, and operating region
+- Agent dashboard with inventory, leads, messages, and account statistics
 
-## MVP מומלץ
+### Inventory Management
 
-בשלב ראשון כדאי לבנות מערכת פשוטה וברורה:
+- Add new vehicles from the seller dashboard
+- Vehicle fields include make, model, year, price, region, powertrain, size, transmission, and description
+- Vehicle descriptions support up to 400 characters
+- Upload up to 4 images per vehicle, with a 1.5MB limit per image
+- Preview uploaded images before saving
+- Delete vehicles from the dashboard
+- Seller-added vehicles become available in the buyer matching flow
 
-### צד לקוח
+### Persistence
 
-1. שאלון התאמה קצר
-2. מסך תוצאות עם 3-5 רכבים מומלצים
-3. כפתור יצירת קשר עם סוכן מתאים
-4. טופס השארת פרטים או WhatsApp/call
+The app uses both browser-side and server-side persistence:
 
-### צד ניהול
+- `localStorage` is used as a browser-side fallback and session cache
+- SQLite is used by default for local development
+- PostgreSQL is supported for managed production deployments
+- If the active Node.js version does not support `node:sqlite`, the server falls back to in-memory demo data so the app can still run locally
 
-1. התחברות סוכנים
-2. העלאת מלאי רכבים
-3. עדכון זמינות
-4. צפייה בלידים שהגיעו מהמערכת
+Main browser storage keys:
 
-## ישויות מרכזיות במערכת
+- `bcarVehicles`
+- `bcarDealers`
+- `bcarAgentAccounts`
+- `bcarAgentSession`
+- `bcarSystemMessages`
+- `bcarSystemLeads`
+- `bcarEnterpriseLeads`
 
-### UserLead
+## Matching Logic
 
-- שם
-- טלפון
-- אזור בארץ
-- תקציב מינימום/מקסימום
-- שימוש עיקרי
-- גודל רכב
-- מספר נוסעים
-- העדפות דלק/היברידי/חשמלי
-- דרישות מיוחדות
+The MVP uses a practical scoring model that can evolve over time. The main matching factors are:
 
-### Vehicle
+- Purchase budget
+- Primary use case
+- Vehicle size
+- Powertrain preference
+- Geographic region
+- Monthly maintenance tolerance
+- Inventory availability
+- Dealer and vehicle metadata
 
-- יצרן
-- דגם
-- שנה
-- מחיר
-- קטגוריה
-- סוג הנעה
-- תיבת הילוכים
-- צריכת דלק
-- רמת אבזור
-- מיקום
-- סטטוס זמינות
-- סוכן/סוכנות משויכים
+The system ranks matching vehicles and shows the strongest results first, including the relevant seller details.
 
-### Dealer
+## Tech Stack
 
-- שם סוכנות
-- איש קשר
-- טלפון
-- אימייל
-- אזור פעילות
-- סוגי רכבים
-- API / דרך סנכרון מלאי
+- HTML
+- CSS
+- JavaScript
+- Node.js
+- Express
+- SQLite through `node:sqlite`
+- PostgreSQL through `pg`
+- Resend for email OTP
+- Twilio-ready SMS OTP support
+- REST API
+- RTL Hebrew UI
 
-## לוגיקת התאמה ראשונית
+## Project Structure
 
-אפשר להתחיל ממנוע ניקוד פשוט:
+- `index.html` - screen structure, forms, and app markup
+- `styles.css` - layout, RTL styling, cards, responsive behavior, and dashboard UI
+- `app.js` - frontend state, business logic, matching flow, seller dashboard, and API calls
+- `server.js` - Express server, OTP endpoints, static hosting, API routes, and provider integrations
+- `db/database.js` - database provider layer for SQLite, PostgreSQL, and in-memory fallback
+- `lib/match-engine.js` - reusable vehicle matching helpers
+- `lib/app-default-data.js` - default data extraction for server seeding
+- `.env.example` - environment variable template
+- `docs/EMAIL_SETUP.md` - Resend and DNS setup guide
 
-- תקציב: 35%
-- שימוש: 20%
-- גודל רכב: 15%
-- סוג הנעה: 10%
-- אזור גיאוגרפי: 10%
-- זמינות במלאי: 10%
+## Getting Started
 
-כל רכב יקבל ציון התאמה. לאחר מכן המערכת תבחר:
+### Requirements
 
-1. את הרכבים עם הציון הגבוה ביותר
-2. את הסוכן שיש לו את אותו רכב במלאי
-3. עדיפות לסוכן עם זמינות גבוהה ובאזור של הלקוח
+- Node.js with npm
+- A Resend account for real email OTP
+- Optional: Twilio credentials for SMS OTP
 
-## חיבור למאגרי מידע של חברות רכב
+### Installation
 
-יהיו 3 רמות אפשריות:
+```bash
+npm install
+```
 
-### רמה 1 - ידני
+Create a `.env` file based on `.env.example`:
 
-הסוכנים מעלים מלאי דרך ממשק ניהול.
+```bash
+cp .env.example .env
+```
 
-יתרון:
+Fill in the required values:
 
-- הכי מהיר ל-MVP
+```env
+PORT=3000
+OTP_SECRET=replace-with-a-strong-random-secret
 
-חיסרון:
+RESEND_API_KEY=your-resend-api-key
+RESEND_FROM_EMAIL=no-reply@send.bcar.ink
+```
 
-- תלוי בעדכון ידני
+For SMS support, also configure:
 
-### רמה 2 - קבצים
+```env
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_MESSAGING_SERVICE_SID=
+# or TWILIO_FROM_NUMBER=
+```
 
-ייבוא CSV/Excel ממערכות של סוכנויות.
+### Run Locally
 
-יתרון:
+```bash
+npm run dev
+```
 
-- פשוט יחסית
-- מתאים להרבה סוכנויות
+Then open:
 
-### רמה 3 - API
+```text
+http://localhost:3000
+```
 
-חיבור ישיר למערכות מלאי של חברות/סוכנויות.
+Do not open `index.html` directly in the browser when testing OTP. Real OTP requires the Express server.
 
-יתרון:
+## Email OTP
 
-- נתונים בזמן אמת
+The backend provides real OTP verification through:
 
-חיסרון:
+- `POST /api/auth/send-otp`
+- `POST /api/auth/verify-otp`
 
-- מורכב יותר
-- לכל סוכנות כנראה אינטגרציה שונה
+Email delivery uses Resend. The sender domain must be verified in Resend before real emails can be sent from it.
 
-## מסכים עיקריים
+For domain setup, DNS records, and troubleshooting, see:
 
-1. דף בית עם מסר ברור ושאלון התחלה
-2. שאלון התאמה
-3. תוצאות התאמה
-4. עמוד רכב
-5. עמוד סוכן
-6. אזור ניהול סוכנים
-7. מסך ניהול לידים
+- [Email Setup Guide](docs/EMAIL_SETUP.md)
 
-## סטאק טכנולוגי מומלץ
+## Database Layer
 
-ל-MVP:
+The project supports two database providers:
 
-- Frontend: Next.js
-- Backend: Next.js API / NestJS
-- Database: PostgreSQL
-- Auth: Clerk או Auth.js
-- ORM: Prisma
-- UI: Tailwind CSS
-- Hosting: Vercel
+- `sqlite` for local development
+- `postgres` for managed production deployments
 
-## תהליך משתמש
+### SQLite
 
-1. הלקוח נכנס לאפליקציה
-2. עונה על שאלון קצר
-3. המערכת מחשבת התאמה
-4. מוצגים רכבים רלוונטיים
-5. מוצג סוכן מתאים עם מלאי זמין
-6. הלקוח משאיר פרטים
-7. נוצר ליד ונשלח לסוכן
+SQLite is the default provider:
 
-## שאלות עסקיות שצריך להחליט עליהן
+```env
+DB_PROVIDER=sqlite
+DATABASE_PATH=./db/bcar.sqlite
+```
 
-- האם עובדים רק עם חדש או גם יד שנייה?
-- האם הסוכן משלם פר ליד או במנוי חודשי?
-- האם מציגים רק רכבים במלאי מיידי?
-- האם הלקוח רואה כמה סוכנים או רק התאמה אחת?
-- האם מתחילים באזור גיאוגרפי אחד בארץ?
+The schema is created automatically when the server starts. Initial data is seeded from the default vehicles, dealers, and reviews.
 
-## המלצה להתחלה
+### PostgreSQL
 
-לא להתחיל ישר מחיבורים למאגרים של יבואנים.
+Use PostgreSQL with:
 
-עדיף להתחיל כך:
+```env
+DB_PROVIDER=postgres
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME
+PGSSL=true
+```
 
-1. לבנות שאלון חכם
-2. לבנות מנוע התאמה בסיסי
-3. לאפשר ל-3 עד 5 סוכנויות להזין מלאי
-4. לבדוק שההתאמה באמת מייצרת לידים טובים
-5. רק אחר כך לבנות אינטגרציות אוטומטיות
+When PostgreSQL is empty on first startup, the server attempts to import existing local data from the SQLite file.
 
-## השלב הבא
+## API Routes
 
-השלב הנכון הבא הוא לבנות:
+### Auth
 
-1. אפיון מסכים
-2. סכמת בסיס נתונים
-3. MVP ראשון עם שאלון + התאמה + ליד
+- `POST /api/auth/send-otp`
+- `POST /api/auth/verify-otp`
 
-## מה קיים כרגע בפרויקט
+### Data
 
-נבנה MVP צד-לקוח מלא (HTML/CSS/JS) עם זרימת לקוח וזרימת סוכן.
+- `GET /api/data/bootstrap`
+- `PUT /api/data/vehicles`
+- `PUT /api/data/dealers`
+- `PUT /api/data/dealerReviews`
+- `PUT /api/data/agentAccounts`
+- `PUT /api/data/systemMessages`
+- `PUT /api/data/systemLeads`
+- `PUT /api/data/enterpriseLeads`
 
-### פיצ'רים פעילים בצד לקוח
+### Search
 
-- דף נחיתה + בחירת תפקיד (לקוח / סוכן)
-- התחברות לקוח (דמו) והמשך לשאלון התאמה
-- שאלון התאמה רב-שלבי
-- מנוע דירוג רכבים לפי תקציב, שימוש, אזור, סוג הנעה, תחזוקה ועוד
-- תצוגת תוצאות התאמה עם 3-5 רכבים מובילים
-- פרטי סוכן ופעולות יצירת קשר: טלפון, WhatsApp, ושליחת הודעה מתוך המערכת
+- `POST /api/search/vehicles`
 
-### פיצ'רים פעילים בצד סוכן
+## Business Decisions Still Open
 
-- מסך כניסת סוכן + מעבר להרשמה או כניסה קיימת
-- מסך הרשמת סוכן חדש ייעודי
-- בחירת מסלול (Starter / Growth / Pro) בזמן הרשמה
-- הזנת פרטי סוכנות ואיש קשר: שם סוכנות, איש קשר, אימייל, טלפון, עיר ואזור פעילות
-- פתיחת סשן סוכן והפניה אוטומטית לדשבורד
-- דשבורד סוכן עם סטטיסטיקות, ניהול רכבים, לידים והודעות
+- New cars only, used cars only, or both
+- Dealer monetization model: monthly subscription, pay-per-lead, or hybrid
+- Whether buyers should see one recommended seller or multiple options
+- Whether the marketplace should start in one geographic region before expanding
+- How live inventory should be synchronized with agencies and importers
 
-### ניהול מלאי רכבים של סוכן
+## Suggested Next Steps
 
-- הוספת רכב חדש מהדשבורד (יצרן, דגם, שנה, מחיר, אזור, מנוע, גודל, גיר)
-- תיאור רכב עד 400 תווים
-- העלאת תמונות לרכב (עד 4 תמונות, עד 1.5MB לתמונה)
-- תצוגה מקדימה לתמונות לפני שמירה
-- מחיקת רכב מהדשבורד
-
-### התמדה ושמירת נתונים (Persistent State)
-
-המערכת כבר לא עובדת רק "בזמן ריצה", אלא שומרת נתונים ב-`localStorage` כך שהם נשארים אחרי רענון:
-
-- `bcarVehicles` - מאגר רכבים חי (כולל רכבים חדשים של סוכנים)
-- `bcarDealers` - מאגר סוכנים חי
-- `bcarAgentAccounts` - חשבונות סוכנים
-- `bcarAgentSession` - סשן סוכן מחובר
-- `bcarSystemMessages` - הודעות שנשלחו לסוכנים
-- `bcarSystemLeads` - לידים שנוצרו מהתאמות
-
-### חיבור בין צד סוכן לצד לקוח
-
-- רכב שסוכן מוסיף נשמר במאגר הרכבים ונכנס לחיפוש של הלקוח
-- סוכן חדש שנרשם נכנס למאגר הסוכנים ומופיע בתוצאות כרכב משויך
-- אם לרכב יש תמונות, בתוצאות הלקוח מוצגת התמונה הראשונה בכרטיס הרכב
-
-### שיפורי UI שבוצעו
-
-- מסך הרשמת סוכן הורחב למסך מלא ומובנה (בחירת מסלול + טופס פרטים)
-- כרטיסי תוצאות ללקוח הוגדלו כדי להכיל את כל פרטי הרכב בצורה קריאה
-- שופרה רספונסיביות מסך התוצאות כדי למנוע כרטיסים צפופים במסכים בינוניים
-
-### קבצים עיקריים
-
-- `index.html` - מבנה המסכים והטפסים
-- `styles.css` - עיצוב, גריד, רספונסיביות ותצוגת כרטיסים
-- `app.js` - לוגיקה עסקית, דירוג רכבים, ניהול סוכן ושמירה ב-`localStorage`
-- `server.js` - שרת API לאימות OTP אמיתי (שליחה ואימות קוד)
-
-## אימות OTP אמיתי (SMS / Email)
-
-הפרויקט כולל עכשיו API לאימות אמיתי דרך:
-
-- SMS עם Twilio
-- אימייל עם Resend
-
-### הגדרת סביבה
-
-1. ליצור קובץ `.env` על בסיס `.env.example`
-2. למלא מפתחות API אמיתיים:
-   - `TWILIO_ACCOUNT_SID`
-   - `TWILIO_AUTH_TOKEN`
-   - `TWILIO_MESSAGING_SERVICE_SID` (או `TWILIO_FROM_NUMBER`)
-   - `RESEND_API_KEY`
-   - `RESEND_FROM_EMAIL`
-   - `OTP_SECRET`
-
-### הרצה
-
-1. לפתוח טרמינל בתיקייה
-2. להריץ `npm install`
-3. להריץ `npm run dev`
-4. להיכנס לכתובת `http://localhost:3000`
-
-הערה: פתיחה ישירה של `index.html` בדפדפן לא תאפשר OTP אמיתי, כי נדרש צד שרת.
+- Replace demo data with production-managed inventory
+- Add authenticated user sessions
+- Add admin-level dealer approval and moderation
+- Improve lead routing and notification logic
+- Add analytics for questionnaire completion and lead conversion
+- Build production deployment configuration

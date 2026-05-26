@@ -1406,6 +1406,10 @@ const storageKeys = {
   vehicles: "bcarVehicles",
   dealers: "bcarDealers",
   dealerReviews: "bcarDealerReviews",
+  systemMessages: "bcarSystemMessages",
+  systemLeads: "bcarSystemLeads",
+  enterpriseLeads: "bcarEnterpriseLeads",
+  agentAccounts: "bcarAgentAccounts",
 };
 
 let vehicles = loadPersistedCollection(storageKeys.vehicles, defaultVehicles).map((vehicle) => enrichVehicle(vehicle));
@@ -1484,10 +1488,10 @@ let user = JSON.parse(localStorage.getItem("bcarUser") || "null");
 let selectedRole = "buyer";
 let selectedPlan = "starter";
 let agentSession = JSON.parse(localStorage.getItem("bcarAgentSession") || "null");
-let systemMessages = JSON.parse(localStorage.getItem("bcarSystemMessages") || "[]");
-let systemLeads = JSON.parse(localStorage.getItem("bcarSystemLeads") || "[]");
-let enterpriseLeads = JSON.parse(localStorage.getItem("bcarEnterpriseLeads") || "[]");
-let agentAccounts = JSON.parse(localStorage.getItem("bcarAgentAccounts") || "[]");
+let systemMessages = JSON.parse(localStorage.getItem(storageKeys.systemMessages) || "[]");
+let systemLeads = JSON.parse(localStorage.getItem(storageKeys.systemLeads) || "[]");
+let enterpriseLeads = JSON.parse(localStorage.getItem(storageKeys.enterpriseLeads) || "[]");
+let agentAccounts = JSON.parse(localStorage.getItem(storageKeys.agentAccounts) || "[]");
 let pendingVerification = null;
 let activeSellerProfileDealerId = null;
 
@@ -1521,6 +1525,12 @@ const API_BASE_URL = (() => {
 })();
 const API_AUTH_SEND_ENDPOINT = `${API_BASE_URL}/api/auth/send-otp`;
 const API_AUTH_VERIFY_ENDPOINT = `${API_BASE_URL}/api/auth/verify-otp`;
+const API_DATA_BOOTSTRAP_ENDPOINT = `${API_BASE_URL}/api/data/bootstrap`;
+const API_SEARCH_VEHICLES_ENDPOINT = `${API_BASE_URL}/api/search/vehicles`;
+
+function apiCollectionEndpoint(collectionName) {
+  return `${API_BASE_URL}/api/data/${collectionName}`;
+}
 
 if (verificationCodeInput) {
   verificationCodeInput.setAttribute("maxlength", String(VERIFICATION_CODE_LENGTH));
@@ -1548,6 +1558,7 @@ function loadPersistedCollection(storageKey, fallbackCollection) {
 function saveVehicles() {
   try {
     localStorage.setItem(storageKeys.vehicles, JSON.stringify(vehicles));
+    scheduleCollectionSync("vehicles", vehicles);
   } catch (error) {
     window.alert("שמירת הרכב נכשלה כי נפח האחסון המקומי התמלא. נסו להעלות פחות תמונות או קבצים קטנים יותר.");
     throw error;
@@ -1556,10 +1567,125 @@ function saveVehicles() {
 
 function saveDealers() {
   localStorage.setItem(storageKeys.dealers, JSON.stringify(dealers));
+  scheduleCollectionSync("dealers", dealers);
 }
 
 function saveDealerReviews() {
   localStorage.setItem(storageKeys.dealerReviews, JSON.stringify(dealerReviews));
+  scheduleCollectionSync("dealerReviews", dealerReviews);
+}
+
+function saveSystemMessages() {
+  localStorage.setItem(storageKeys.systemMessages, JSON.stringify(systemMessages));
+  scheduleCollectionSync("systemMessages", systemMessages);
+}
+
+function saveSystemLeads() {
+  localStorage.setItem(storageKeys.systemLeads, JSON.stringify(systemLeads));
+  scheduleCollectionSync("systemLeads", systemLeads);
+}
+
+function saveEnterpriseLeads() {
+  localStorage.setItem(storageKeys.enterpriseLeads, JSON.stringify(enterpriseLeads));
+  scheduleCollectionSync("enterpriseLeads", enterpriseLeads);
+}
+
+function saveAgentAccounts() {
+  localStorage.setItem(storageKeys.agentAccounts, JSON.stringify(agentAccounts));
+  scheduleCollectionSync("agentAccounts", agentAccounts);
+}
+
+async function initializePersistentState() {
+  if (!API_BASE_URL) {
+    return;
+  }
+
+  try {
+    const response = await fetch(API_DATA_BOOTSTRAP_ENDPOINT);
+    const responseBody = await readApiResponse(response);
+    if (!response.ok) {
+      throw new Error(responseBody.error || `Failed to load bootstrap data (${response.status})`);
+    }
+
+    vehicles = Array.isArray(responseBody.vehicles) ? responseBody.vehicles.map((vehicle) => enrichVehicle(vehicle)) : vehicles;
+    dealers = Array.isArray(responseBody.dealers) ? responseBody.dealers : dealers;
+    dealerReviews = Array.isArray(responseBody.dealerReviews) ? responseBody.dealerReviews : dealerReviews;
+    systemMessages = Array.isArray(responseBody.systemMessages) ? responseBody.systemMessages : systemMessages;
+    systemLeads = Array.isArray(responseBody.systemLeads) ? responseBody.systemLeads : systemLeads;
+    enterpriseLeads = Array.isArray(responseBody.enterpriseLeads) ? responseBody.enterpriseLeads : enterpriseLeads;
+    agentAccounts = Array.isArray(responseBody.agentAccounts) ? responseBody.agentAccounts : agentAccounts;
+
+    localStorage.setItem(storageKeys.vehicles, JSON.stringify(vehicles));
+    localStorage.setItem(storageKeys.dealers, JSON.stringify(dealers));
+    localStorage.setItem(storageKeys.dealerReviews, JSON.stringify(dealerReviews));
+    localStorage.setItem(storageKeys.systemMessages, JSON.stringify(systemMessages));
+    localStorage.setItem(storageKeys.systemLeads, JSON.stringify(systemLeads));
+    localStorage.setItem(storageKeys.enterpriseLeads, JSON.stringify(enterpriseLeads));
+    localStorage.setItem(storageKeys.agentAccounts, JSON.stringify(agentAccounts));
+
+    syncDealersFromAccounts();
+    clearLegacyAgentState();
+    if (
+      agentSession &&
+      !agentAccounts.some((account) => account.dealerId === agentSession.dealerId && account.email === agentSession.email)
+    ) {
+      agentSession = null;
+      localStorage.removeItem("bcarAgentSession");
+    }
+
+    syncAuthUI();
+    if (agentSession) {
+      renderAgentDashboard();
+    }
+  } catch (error) {
+    console.warn("Failed to load database state, continuing with local fallback.", error);
+  }
+}
+
+async function syncCollectionToDatabase(collectionName, records) {
+  if (!API_BASE_URL) {
+    return;
+  }
+
+  const response = await fetch(apiCollectionEndpoint(collectionName), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ records }),
+  });
+
+  if (!response.ok) {
+    const responseBody = await readApiResponse(response);
+    throw new Error(responseBody.error || `Failed to sync ${collectionName}`);
+  }
+}
+
+function scheduleCollectionSync(collectionName, records) {
+  void syncCollectionToDatabase(collectionName, records).catch((error) => {
+    console.error(`Failed to sync ${collectionName} to the database.`, error);
+  });
+}
+
+async function fetchVehicleMatches(preferences) {
+  if (!API_BASE_URL) {
+    return findMatches(preferences);
+  }
+
+  try {
+    const response = await fetch(API_SEARCH_VEHICLES_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preferences }),
+    });
+    const responseBody = await readApiResponse(response);
+    if (!response.ok) {
+      throw new Error(responseBody.error || `Search request failed (${response.status})`);
+    }
+
+    return Array.isArray(responseBody.matches) ? responseBody.matches : [];
+  } catch (error) {
+    console.warn("Falling back to client-side matching.", error);
+    return findMatches(preferences);
+  }
 }
 
 function syncAgentDescriptionCounter() {
@@ -1689,6 +1815,7 @@ if (
 syncAuthUI();
 syncAgentDescriptionCounter();
 showScreen("landing");
+void initializePersistentState();
 
 function showScreen(screenName) {
   if (screenName !== "results") {
@@ -1830,7 +1957,7 @@ function renderAnswerSummary() {
   });
 }
 
-function handleQuestionSubmit(event) {
+async function handleQuestionSubmit(event) {
   event.preventDefault();
   const question = questions[currentQuestionIndex];
   if (question.type === "multi") {
@@ -1850,7 +1977,7 @@ function handleQuestionSubmit(event) {
   }
 
   if (currentQuestionIndex === questions.length - 1) {
-    renderResults();
+    await renderResults();
     showScreen("results");
     return;
   }
@@ -1897,14 +2024,14 @@ function normalizeMultiAnswer(values) {
   return values.includes("any") ? ["any"] : values;
 }
 
-function renderResults() {
+async function renderResults() {
   const preferences = {
     ...answers,
     budget: Number(answers.budget),
     powertrain: Array.isArray(answers.powertrain) ? answers.powertrain : [answers.powertrain],
     region: Array.isArray(answers.region) ? answers.region : [answers.region],
   };
-  const matches = findMatches(preferences);
+  const matches = await fetchVehicleMatches(preferences);
   resultsGrid.innerHTML = "";
 
   if (!matches.length) {
@@ -2160,7 +2287,7 @@ function handleSellerReviewSubmit(event) {
   }
 
   renderSellerProfile();
-  renderResults();
+  void renderResults();
   window.alert("הביקורת נשמרה בהצלחה.");
 }
 
@@ -2407,8 +2534,8 @@ function sendSystemMessage(vehicle, dealer) {
     vehicleName: `${vehicle.make} ${vehicle.model}`,
     createdAt: new Date().toISOString(),
   });
-  localStorage.setItem("bcarSystemMessages", JSON.stringify(systemMessages));
-  localStorage.setItem("bcarSystemLeads", JSON.stringify(systemLeads));
+  saveSystemMessages();
+  saveSystemLeads();
 
   if (agentSession?.dealerId === dealer.id) {
     renderAgentDashboard();
@@ -2539,7 +2666,7 @@ async function sendVerificationCode() {
     setVerificationStatus("קוד האימות נשלח למייל.", "info");
     verificationCodeInput?.focus();
   } catch (error) {
-    const message = error instanceof Error ? error.message : "אירעה שגיאה בשליחת קוד האימות למייל.";
+    const message = getApiRequestErrorMessage(error, "אירעה שגיאה בשליחת קוד האימות למייל.");
     setVerificationStatus(message, "error");
   } finally {
     sendVerificationCodeBtn?.removeAttribute("disabled");
@@ -2582,7 +2709,7 @@ async function confirmVerificationCode() {
     setVerificationStatus("האימות הושלם בהצלחה. ממשיכים...", "success");
     completeIdentityVerification();
   } catch (error) {
-    const message = error instanceof Error ? error.message : "אירעה שגיאה במהלך האימות.";
+    const message = getApiRequestErrorMessage(error, "אירעה שגיאה במהלך האימות.");
     setVerificationStatus(message, "error");
   } finally {
     confirmVerificationBtn?.removeAttribute("disabled");
@@ -2626,6 +2753,14 @@ async function readApiResponse(response) {
       return {};
     }
   }
+}
+
+function getApiRequestErrorMessage(error, fallbackMessage) {
+  if (error instanceof TypeError && /Failed to fetch|NetworkError|Load failed/i.test(error.message)) {
+    return "לא ניתן להתחבר לשרת האימות. הפעילו npm run dev ופתחו את http://localhost:3000, או ודאו שהשרת רץ על פורט 3000.";
+  }
+
+  return error instanceof Error ? error.message : fallbackMessage;
 }
 
 function maskEmailTarget(value) {
@@ -2717,7 +2852,7 @@ function handlePrivateSellerSubmit(event) {
         agentAccounts.push(privateAccount);
       }
 
-      localStorage.setItem("bcarAgentAccounts", JSON.stringify(agentAccounts));
+      saveAgentAccounts();
       syncDealersFromAccounts();
       openAgentSession(privateAccount);
       privateSellerForm.reset();
@@ -2740,7 +2875,7 @@ function handleEnterpriseLeadSubmit(event) {
     createdAt: new Date().toISOString(),
   });
 
-  localStorage.setItem("bcarEnterpriseLeads", JSON.stringify(enterpriseLeads));
+  saveEnterpriseLeads();
   enterpriseLeadForm.reset();
   window.alert("תודה, הפרטים התקבלו. נציג מטעמנו יחזור אליכם בהקדם.");
 }
@@ -2783,7 +2918,7 @@ function handleAgentRegisterSubmit(event) {
     phone: account.phone,
     onSuccess: () => {
       agentAccounts.push(account);
-      localStorage.setItem("bcarAgentAccounts", JSON.stringify(agentAccounts));
+      saveAgentAccounts();
       syncDealersFromAccounts();
       openAgentSession(account);
       agentRegisterForm.reset();

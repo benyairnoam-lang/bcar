@@ -2,6 +2,15 @@ const crypto = require("crypto");
 const path = require("path");
 const express = require("express");
 require("dotenv").config();
+const {
+  DB_PROVIDER,
+  DATABASE_PATH,
+  DATABASE_TARGET,
+  initDatabase,
+  getBootstrapState,
+  replaceCollection,
+  searchVehicles,
+} = require("./db/database");
 
 const app = express();
 
@@ -27,7 +36,24 @@ const FLOW_ALIASES = new Map([
 const otpStore = new Map();
 const sendRateStore = new Map();
 
-app.use(express.json({ limit: "200kb" }));
+app.use(express.json({ limit: "10mb" }));
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  if (isAllowedLocalOrigin(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  return next();
+});
 app.use(express.static(__dirname));
 
 app.post("/api/auth/send-otp", async (req, res) => {
@@ -64,6 +90,7 @@ app.post("/api/auth/send-otp", async (req, res) => {
         await sendEmailOtp(normalizedTarget, code);
       }
     } catch (error) {
+      console.error("OTP provider error:", error instanceof Error ? error.message : error);
       rollbackSendAttempt(rateKey);
       return res.status(503).json({ error: getProviderErrorMessage(error) });
     }
@@ -130,14 +157,66 @@ app.post("/api/auth/verify-otp", (req, res) => {
   }
 });
 
+app.get("/api/data/bootstrap", async (req, res) => {
+  try {
+    const state = await getBootstrapState();
+    return res.status(200).json({
+      databaseProvider: DB_PROVIDER,
+      databaseTarget: DATABASE_TARGET,
+      databasePath: DATABASE_PATH,
+      ...state,
+    });
+  } catch (error) {
+    return res.status(500).json({ error: "אירעה שגיאה בטעינת נתוני המערכת מהדאטה בייס." });
+  }
+});
+
+app.put("/api/data/:collection", async (req, res) => {
+  try {
+    const { collection } = req.params;
+    await replaceCollection(collection, req.body?.records);
+    return res.status(200).json({ ok: true });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "אירעה שגיאה בעדכון הדאטה בייס.";
+    return res.status(400).json({ error: message });
+  }
+});
+
+app.post("/api/search/vehicles", async (req, res) => {
+  try {
+    const { preferences } = req.body || {};
+    const result = await searchVehicles(preferences);
+    return res.status(200).json(result);
+  } catch (error) {
+    return res.status(500).json({ error: "אירעה שגיאה בשליפת רכבים מתאימים מהדאטה בייס." });
+  }
+});
+
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
 const PORT = Number(process.env.PORT || 3000);
-app.listen(PORT, () => {
-  console.log(`Bcar server is running on http://localhost:${PORT}`);
-});
+
+startServer();
+
+async function startServer() {
+  try {
+    await initDatabase();
+    app.listen(PORT, () => {
+      console.log(`Bcar server is running on http://localhost:${PORT}`);
+      console.log(`Bcar database provider: ${DB_PROVIDER}`);
+      console.log(`Bcar database target: ${DATABASE_TARGET}`);
+      if (DATABASE_PATH) {
+        console.log(`Bcar SQLite database is ready at ${DATABASE_PATH}`);
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown database startup error";
+    console.error(`Failed to start Bcar server: ${message}`);
+    process.exit(1);
+  }
+}
 
 function generateOtpCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
@@ -258,6 +337,25 @@ function normalizeFlow(value) {
   return mapped || "";
 }
 
+function isAllowedLocalOrigin(origin) {
+  if (!origin) {
+    return false;
+  }
+
+  if (origin === "null") {
+    return true;
+  }
+
+  try {
+    const { protocol, hostname } = new URL(origin);
+    const isLocalProtocol = protocol === "http:" || protocol === "https:";
+    const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "[::1]";
+    return isLocalProtocol && isLocalHost;
+  } catch (error) {
+    return false;
+  }
+}
+
 async function sendSmsOtp(phone, code) {
   const accountSid = process.env.TWILIO_ACCOUNT_SID;
   const authToken = process.env.TWILIO_AUTH_TOKEN;
@@ -336,12 +434,31 @@ async function safeReadText(response) {
 
 function getProviderErrorMessage(error) {
   const message = error instanceof Error ? error.message : "";
+  const lowerMessage = message.toLowerCase();
 
   if (message.includes("שירות SMS לא מוגדר")) {
     return "שירות ה-SMS לא מחובר עדיין בשרת. הגדירו את פרטי Twilio ב-.env.";
   }
   if (message.includes("שירות מייל לא מוגדר")) {
     return "שירות המייל לא מחובר עדיין בשרת. הגדירו את פרטי Resend ב-.env.";
+  }
+  if (message.includes("גרסת Node.js")) {
+    return message;
+  }
+  if (lowerMessage.includes("invalid_api_key") || lowerMessage.includes("api key is invalid")) {
+    return "מפתח ה-API של Resend לא תקין. בדקו את RESEND_API_KEY בקובץ .env והפעילו מחדש את השרת.";
+  }
+  if (lowerMessage.includes("missing_api_key")) {
+    return "חסר מפתח API של Resend. הגדירו RESEND_API_KEY בקובץ .env והפעילו מחדש את השרת.";
+  }
+  if (lowerMessage.includes("domain is not verified") || lowerMessage.includes("please, add and verify your domain")) {
+    return "דומיין השליחה של Resend לא מאומת. הגדירו RESEND_FROM_EMAIL עם דומיין מאומת ב-Resend.";
+  }
+  if (lowerMessage.includes("you can only send testing emails")) {
+    return "חשבון Resend במצב בדיקה יכול לשלוח רק למייל של החשבון. שלחו למייל של חשבון Resend או אמתו דומיין לשליחה לכל כתובת.";
+  }
+  if (lowerMessage.includes("invalid_from_address") || lowerMessage.includes("invalid `from`") || lowerMessage.includes("invalid from")) {
+    return "כתובת השולח של Resend לא תקינה. בדקו את RESEND_FROM_EMAIL בקובץ .env.";
   }
 
   return "לא הצלחנו לשלוח קוד אימות כרגע. נסו שוב בעוד רגע.";
